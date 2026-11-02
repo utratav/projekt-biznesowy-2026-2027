@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Tourism.Models;
 
 public class Wynik
@@ -7,7 +5,6 @@ public class Wynik
     public bool Ok { get; init; }
     public string Komunikat { get; init; } = "";
 
-    [JsonIgnore]
     public bool NieZnaleziono { get; init; }
 
     public static Wynik Sukces(string komunikat) => new()
@@ -35,10 +32,8 @@ public class Wynik<T>
     public bool Ok { get; init; }
     public string Komunikat { get; init; } = "";
 
-    [JsonIgnore]
     public bool NieZnaleziono { get; init; }
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public T? Dane { get; init; }
 
     public static Wynik<T> Sukces(T dane, string komunikat) => new()
