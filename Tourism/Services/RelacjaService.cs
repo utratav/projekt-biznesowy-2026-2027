@@ -15,71 +15,43 @@ public class RelacjaService
         _oferty = oferty;
     }
 
-    public Wynik SprawdzSpojnosc(int? idOferty, IReadOnlyList<ElementRef>? elementy)
+    public string? SprawdzSpojnosc(IReadOnlyList<ElementRef> elementy)
     {
-        elementy ??= [];
-
         if (elementy.GroupBy(element => (element.Typ, element.Id)).Any(grupa => grupa.Count() > 1))
-            return Wynik.Blad("Oferta zawiera powtórzony element.");
-
-        var stos = new HashSet<int>();
-        if (idOferty is int id)
-            stos.Add(id);
+            return "Oferta zawiera powtórzony element.";
 
         var zebrane = new Dictionary<int, Atrakcja>();
-        var blad = ZbierzAtrakcje(elementy, stos, zebrane, zamiennik: null);
-        if (blad is not null)
-            return Wynik.Blad(blad);
-
-        var konflikt = ZnajdzNakladanie(zebrane.Values);
-        if (konflikt is not null)
-            return Wynik.Blad(konflikt);
-
-        return Wynik.Sukces("Harmonogram oferty jest spójny.");
+        var blad = ZbierzAtrakcje(elementy, [], zebrane, zamiennik: null);
+        return blad ?? ZnajdzNakladanie(zebrane.Values);
     }
 
-    public Wynik SprawdzZmianeAtrakcji(Atrakcja nowa)
+    public string? SprawdzZmianeAtrakcji(Atrakcja nowa)
     {
         foreach (var oferta in _oferty.Wszystkie())
         {
             var zebrane = new Dictionary<int, Atrakcja>();
-            var blad = ZbierzAtrakcje(
-                oferta.Elementy,
-                new HashSet<int> { oferta.Id },
-                zebrane,
-                nowa);
-
+            var blad = ZbierzAtrakcje(oferta.Elementy, [oferta.Id], zebrane, nowa);
             if (blad is not null)
-                return Wynik.Blad($"Oferta \"{oferta.Nazwa}\" jest niespójna: {blad}");
+                return $"Oferta \"{oferta.Nazwa}\" jest niespójna: {blad}";
 
             if (!zebrane.ContainsKey(nowa.Id))
                 continue;
 
             var konflikt = ZnajdzNakladanie(zebrane.Values);
             if (konflikt is not null)
-                return Wynik.Blad($"Zmiana psuje harmonogram oferty \"{oferta.Nazwa}\": {konflikt}");
+                return $"Zmiana psuje harmonogram oferty \"{oferta.Nazwa}\": {konflikt}";
         }
 
-        return Wynik.Sukces("Harmonogram pozostaje spójny.");
+        return null;
     }
 
-    public List<Oferta> OfertyBezposrednioZAtrakcja(int atrakcjaId) =>
+    public List<Oferta> OfertyZAtrakcja(int atrakcjaId) =>
         _oferty.Wszystkie()
             .Where(oferta => oferta.Elementy.Any(element =>
                 element.Typ == TypElementu.Atrakcja && element.Id == atrakcjaId))
             .ToList();
 
-    public List<Oferta> OfertyBezposrednioZOferta(int ofertaId) =>
-        _oferty.Wszystkie()
-            .Where(oferta => oferta.Elementy.Any(element =>
-                element.Typ == TypElementu.Oferta && element.Id == ofertaId))
-            .ToList();
-
-    public WidokOferty? Rozwin(int id)
-    {
-        var widok = RozwinWezel(id, new HashSet<int>());
-        return widok;
-    }
+    public WidokOferty? Rozwin(int id) => RozwinWezel(id, []);
 
     public WidokPlaski? Splaszcz(int id)
     {
@@ -88,7 +60,7 @@ public class RelacjaService
             return null;
 
         var zebrane = new Dictionary<int, Atrakcja>();
-        ZbierzAtrakcje(oferta.Elementy, new HashSet<int> { oferta.Id }, zebrane, zamiennik: null);
+        ZbierzAtrakcje(oferta.Elementy, [oferta.Id], zebrane, zamiennik: null);
 
         var atrakcje = zebrane.Values
             .OrderBy(atrakcja => atrakcja.DataRozpoczecia)
@@ -97,9 +69,6 @@ public class RelacjaService
 
         return new WidokPlaski
         {
-            Id = oferta.Id,
-            Nazwa = oferta.Nazwa,
-            Opis = oferta.Opis,
             Atrakcje = atrakcje,
             Tagi = ZbierzTagi(atrakcje)
         };
@@ -117,13 +86,7 @@ public class RelacjaService
             return null;
         }
 
-        var widok = new WidokOferty
-        {
-            Id = oferta.Id,
-            Nazwa = oferta.Nazwa,
-            Opis = oferta.Opis
-        };
-
+        var widok = new WidokOferty { Nazwa = oferta.Nazwa };
         foreach (var element in oferta.Elementy)
         {
             if (element.Typ == TypElementu.Atrakcja)
@@ -140,16 +103,7 @@ public class RelacjaService
         }
 
         stos.Remove(id);
-        widok.Tagi = ZbierzTagi(ZbierzAtrakcjeZWidoku(widok));
         return widok;
-    }
-
-    private static List<Atrakcja> ZbierzAtrakcjeZWidoku(WidokOferty widok)
-    {
-        var atrakcje = new List<Atrakcja>(widok.Atrakcje);
-        foreach (var podoferta in widok.Podoferty)
-            atrakcje.AddRange(ZbierzAtrakcjeZWidoku(podoferta));
-        return atrakcje;
     }
 
     private string? ZbierzAtrakcje(
@@ -160,12 +114,9 @@ public class RelacjaService
     {
         foreach (var element in elementy)
         {
-            if (!Enum.IsDefined(element.Typ))
-                return "Nieznany typ elementu.";
-
             if (element.Typ == TypElementu.Atrakcja)
             {
-                Atrakcja? atrakcja = zamiennik is not null && element.Id == zamiennik.Id
+                var atrakcja = zamiennik is not null && element.Id == zamiennik.Id
                     ? zamiennik
                     : _atrakcje.Znajdz(element.Id);
 
@@ -198,7 +149,6 @@ public class RelacjaService
     private static string? ZnajdzNakladanie(IEnumerable<Atrakcja> atrakcje)
     {
         var lista = atrakcje.OrderBy(atrakcja => atrakcja.DataRozpoczecia).ThenBy(atrakcja => atrakcja.Id).ToList();
-
         for (var i = 1; i < lista.Count; i++)
         {
             var poprzednia = lista[i - 1];

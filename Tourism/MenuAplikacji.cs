@@ -89,7 +89,7 @@ public class MenuAplikacji
 
     private bool Dodaj()
     {
-        if (CzytajZapis(null) is not AtrakcjaZapis zapis)
+        if (CzytajZapis(null) is not Atrakcja zapis)
             return Czekaj();
 
         var wynik = _atrakcje.Dodaj(zapis);
@@ -113,7 +113,7 @@ public class MenuAplikacji
         }
 
         Console.WriteLine("Enter zostawia dotychczasową wartość.");
-        if (CzytajZapis(atrakcja) is not AtrakcjaZapis zapis)
+        if (CzytajZapis(atrakcja) is not Atrakcja zapis)
             return Czekaj();
 
         var wynik = _atrakcje.Edytuj(id, zapis);
@@ -149,25 +149,25 @@ public class MenuAplikacji
 
     private bool PokazOferty()
     {
-        var podsumowania = _oferty.Podsumowania();
-        if (podsumowania.Count == 0)
+        var oferty = _oferty.Wszystkie();
+        if (oferty.Count == 0)
         {
             Console.WriteLine("Brak ofert.");
             return Czekaj();
         }
 
-        foreach (var podsumowanie in podsumowania)
+        foreach (var oferta in oferty)
         {
+            var lista = _oferty.Splaszcz(oferta.Id);
             Console.WriteLine();
-            Console.WriteLine($"{podsumowanie.Id}. {podsumowanie.Nazwa}");
-            Console.WriteLine($"  {podsumowanie.Opis}");
-            Console.WriteLine($"  tagi: {string.Join(", ", podsumowanie.Tagi)}");
+            Console.WriteLine($"{oferta.Id}. {oferta.Nazwa}");
+            Console.WriteLine($"  {oferta.Opis}");
+            Console.WriteLine($"  tagi: {string.Join(", ", lista?.Tagi ?? [])}");
 
-            var drzewo = _oferty.Rozwin(podsumowanie.Id);
+            var drzewo = _oferty.Rozwin(oferta.Id);
             if (drzewo is not null)
                 WypiszDrzewo(drzewo, 1);
 
-            var lista = _oferty.Splaszcz(podsumowanie.Id);
             if (lista is null)
                 continue;
 
@@ -185,7 +185,7 @@ public class MenuAplikacji
         return Czekaj();
     }
 
-    private AtrakcjaZapis? CzytajZapis(Atrakcja? obecna)
+    private Atrakcja? CzytajZapis(Atrakcja? obecna)
     {
         var nazwa = CzytajPole("Nazwa", obecna?.Nazwa);
         if (nazwa is null)
@@ -211,7 +211,7 @@ public class MenuAplikacji
         if (tagi is null)
             return null;
 
-        return new AtrakcjaZapis
+        return new Atrakcja
         {
             Nazwa = nazwa,
             Opis = opis,

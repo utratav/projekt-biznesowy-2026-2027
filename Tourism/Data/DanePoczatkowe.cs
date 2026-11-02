@@ -16,9 +16,6 @@ public class DanePoczatkowe
 
     public void Zaladuj()
     {
-        if (_atrakcje.Lista().Count > 0)
-            return;
-
         var dzien = new DateTime(2026, 11, 14);
 
         var dzwon = DodajAtrakcje(
@@ -111,7 +108,7 @@ public class DanePoczatkowe
         int wolneMiejsca,
         params string[] tagi)
     {
-        var wynik = _atrakcje.Dodaj(new AtrakcjaZapis
+        var wynik = _atrakcje.Dodaj(new Atrakcja
         {
             Nazwa = nazwa,
             Opis = opis,
@@ -129,7 +126,7 @@ public class DanePoczatkowe
 
     private Oferta DodajOferte(string nazwa, string opis, params ElementRef[] elementy)
     {
-        var wynik = _oferty.Dodaj(new OfertaZapis
+        var wynik = _oferty.Dodaj(new Oferta
         {
             Nazwa = nazwa,
             Opis = opis,
