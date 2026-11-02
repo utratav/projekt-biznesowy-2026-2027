@@ -1,0 +1,43 @@
+@Tourism_HostAddress = http://localhost:5260
+
+### Katalog atrakcji
+GET {{Tourism_HostAddress}}/user/atrakcje
+Accept: application/json
+
+### Atrakcje dostępne dla wózka
+GET {{Tourism_HostAddress}}/user/atrakcje?tag=wózek-inwalidzki
+Accept: application/json
+
+### Drzewo oferty "Wawel Królewski" (id zależy od kolejności seeda, zwykle 2)
+GET {{Tourism_HostAddress}}/user/oferty/2
+Accept: application/json
+
+### Płaska lista tej samej oferty, posortowana godzinami
+GET {{Tourism_HostAddress}}/user/oferty/2/lista
+Accept: application/json
+
+### Nowa atrakcja
+POST {{Tourism_HostAddress}}/admin/atrakcje
+Content-Type: application/json
+
+{
+  "nazwa": "Skarbiec",
+  "opis": "Insygnia koronacyjne i zabytki sakralne.",
+  "dataRozpoczecia": "2026-11-14T13:00:00",
+  "czasTrwania": "00:40:00",
+  "wolneMiejsca": 15,
+  "tagi": ["wózek-inwalidzki", "przewodnik"]
+}
+
+### Nowa oferta łącząca atrakcję i inną ofertę
+POST {{Tourism_HostAddress}}/admin/oferty
+Content-Type: application/json
+
+{
+  "nazwa": "Popołudnie na Wawelu",
+  "opis": "Sale reprezentacyjne i skarbiec.",
+  "elementy": [
+    { "typ": "Atrakcja", "id": 5 },
+    { "typ": "Atrakcja", "id": 8 }
+  ]
+}
