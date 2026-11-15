@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wawel – Katalog i Rezerwacja Wycieczek</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- NAGLOWEK Z PRZELACZNIKIEM ROLI: UZYTKOWNIK / ADMINISTRATOR -->
+    <header class="top-bar">
+        <div>
+            <h1>Zamek Królewski na Wawelu – Wycieczki</h1>
+            <p class="subtitle">Moduł katalogu, konfiguracji wariantów i rezerwacji wycieczek</p>
+        </div>
+        <div class="role-switcher">
+            <span>Aktualny tryb:</span>
+            <button id="btn-role-user" class="role-btn active" onclick="switchRole('USER')">
+                👤 Użytkownik (Klient)
+            </button>
+            <button id="btn-role-admin" class="role-btn" onclick="switchRole('ADMIN')">
+                🛠️ Administrator
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- PASEK KOMUNIKATOW Z BACKENDU -->
+        <div id="alert-box" class="alert hidden"></div>
+
+        <!-- =============================================================== -->
+        <!-- WIDOK 1: UZYTKOWNIK (KLIENT)                                    -->
+        <!-- =============================================================== -->
+        <section id="user-view">
+
+            <!-- Filtr wycieczek -->
+            <div class="card filter-bar">
+                <strong>Filtruj katalog wycieczek:</strong>
+                <label>
+                    <input type="radio" name="guideFilter" value="ALL" checked onchange="renderTours()">
+                    Wszystkie wycieczki
+                </label>
+                <label>
+                    <input type="radio" name="guideFilter" value="WITH_GUIDE" onchange="renderTours()">
+                    Z możliwością przewodnika
+                </label>
+                <label>
+                    <input type="radio" name="guideFilter" value="WITHOUT_GUIDE" onchange="renderTours()">
+                    Tylko zwiedzanie indywidualne (bez przewodnika)
+                </label>
+            </div>
+
+            <!-- Katalog wycieczek -->
+            <h2>Dostępne wycieczki (Kraków i okolice)</h2>
+            <div id="tours-list" class="tours-grid"></div>
+
+            <!-- Formularz konfiguracji i rezerwacji wybranej wycieczki -->
+            <div id="booking-panel" class="card booking-box hidden">
+                <h2 id="booking-tour-title">Konfiguracja i rezerwacja wycieczki</h2>
+                <p id="booking-tour-info" class="muted"></p>
+
+                <input type="hidden" id="booking-tour-id">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Imię i nazwisko rezerwującego:</label>
+                        <input type="text" id="booking-customer-name" placeholder="np. Anna Nowak">
+                    </div>
+                    <div class="form-group">
+                        <label>Liczba uczestników:</label>
+                        <input type="number" id="booking-participants" value="2" min="1" max="50">
+                    </div>
+                </div>
+
+                <h3>Wybierz wariant i opcje dodatkowe (Suwaki):</h3>
+                <div id="booking-addons-list" class="addons-list"></div>
+
+                <div class="form-actions">
+                    <button class="btn btn-primary" onclick="submitReservation()">Zarezerwuj wycieczkę</button>
+                    <button class="btn btn-secondary" onclick="closeBookingPanel()">Anuluj</button>
+                </div>
+            </div>
+
+            <!-- Lista rezerwacji klienta -->
+            <h2>Moje rezerwacje (Podgląd statusów, zmian i ubezpieczenia)</h2>
+            <div id="user-reservations-list" class="reservations-list"></div>
+
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- WIDOK 2: ADMINISTRATOR                                          -->
+        <!-- =============================================================== -->
+        <section id="admin-view" class="hidden">
+
+            <div class="admin-columns">
+                <!-- Lewa kolumna: Formularz dodawania / edycji wycieczki -->
+                <div class="card">
+                    <h2 id="admin-form-title">Dodaj nową wycieczkę</h2>
+                    <input type="hidden" id="admin-tour-id" value="">
+
+                    <div class="form-group">
+                        <label>Nazwa wycieczki:</label>
+                        <input type="text" id="admin-title" placeholder="np. Wawel Podziemny">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Lokalizacja (Miasto / Okolica):</label>
+                        <input type="text" id="admin-location" value="Kraków - Wzgórze Wawelskie">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Opis wycieczki:</label>
+                        <textarea id="admin-description" rows="2" placeholder="Krótki opis trasy..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Co zawiera wycieczka:</label>
+                        <input type="text" id="admin-included" placeholder="np. Bilet wstępu, mapa trasy">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Data wycieczki:</label>
+                            <input type="date" id="admin-date" value="2026-05-25">
+                        </div>
+                        <div class="form-group">
+                            <label>Godzina OD:</label>
+                            <input type="time" id="admin-start" value="10:00">
+                        </div>
+                        <div class="form-group">
+                            <label>Godzina DO:</label>
+                            <input type="time" id="admin-end" value="12:00">
+                        </div>
+                        <div class="form-group">
+                            <label>Limit miejsc:</label>
+                            <input type="number" id="admin-spots" value="20" min="1">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="switch-row">
+                            <input type="checkbox" id="admin-guide-available" checked>
+                            <strong>Czy na tej wycieczce dostępny jest wariant z przewodnikiem?</strong>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Dostępne opcje dodatkowe dla tej wycieczki:</label>
+                        <div id="admin-addons-checkboxes" class="checkbox-grid"></div>
+                    </div>
+
+                    <div id="admin-reason-box" class="form-group hidden">
+                        <label>Powód edycji (np. częściowy remont, przesunięcie godzin):</label>
+                        <input type="text" id="admin-edit-reason" placeholder="np. Remont Sali Poselskiej - zmiana godzin">
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" onclick="saveTourFromAdmin()">Zapisz wycieczkę</button>
+                        <button class="btn btn-secondary" onclick="resetAdminForm()">Wyczyść formularz</button>
+                    </div>
+                </div>
+
+                <!-- Prawa kolumna: Rozbudowa o nowe opcje (np. nowe ubezpieczenie, transport) -->
+                <div class="card">
+                    <h2>Rozbudowa modułu: Dodaj nową opcję / dodatek</h2>
+                    <p class="muted">
+                        Tutaj możesz w każdej chwili rozszerzyć system o nowy suwak (np. dodatkowe ubezpieczenie, zestaw słuchawkowy, transport).
+                    </p>
+
+                    <div class="form-group">
+                        <label>Kod opcji (krótki identyfikator):</label>
+                        <input type="text" id="addon-code" placeholder="np. NNW_EXTRA lub TRANSPORT">
+                    </div>
+                    <div class="form-group">
+                        <label>Nazwa wyświetlana na suwaku:</label>
+                        <input type="text" id="addon-name" placeholder="np. Ubezpieczenie NNW na trasie">
+                    </div>
+                    <div class="form-group">
+                        <label>Opis działania opcji:</label>
+                        <input type="text" id="addon-desc" placeholder="np. Dodatkowa ochrona zdrowotna podczas zwiedzania">
+                    </div>
+
+                    <button class="btn btn-primary" onclick="addNewAddon()">+ Dodaj opcję do systemu</button>
+
+                    <hr>
+                    <h3>Aktualnie zdefiniowane opcje w systemie:</h3>
+                    <ul id="admin-existing-addons" class="simple-list"></ul>
+                </div>
+            </div>
+
+            <!-- Tabela zarzadzania wycieczkami (Edycja / Odwolanie z powodu remontu) -->
+            <div class="card">
+                <h2>Zarządzanie wycieczkami (Edycja lub Odwołanie np. z powodu remontu)</h2>
+                <div id="admin-tours-table"></div>
+            </div>
+
+            <!-- Wszystkie rezerwacje klientow -->
+            <div class="card">
+                <h2>Wszystkie rezerwacje w systemie</h2>
+                <div id="admin-reservations-list"></div>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

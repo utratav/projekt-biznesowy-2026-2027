@@ -1,39 +1,27 @@
-# Build
-[Dd]ebug/
-[Rr]elease/
-[Bb]in/
-[Oo]bj/
-[Ll]og/
-[Ll]ogs/
-artifacts/
+# Skompilowane pliki Javy
+*.class
 
-# Visual Studio
-.vs/
-*.rsuser
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-*.userprefs
+# Foldery budowania (Maven / IntelliJ)
+target/
+out/
+build/
 
-# Test results
-[Tt]est[Rr]esult*/
-*.trx
-*.coverage
-*.coveragexml
-
-# NuGet
-*.nupkg
-*.snupkg
-**/[Pp]ackages/*
-!**/[Pp]ackages/build/
-project.lock.json
-project.fragment.lock.json
-
-# Rider
+# Pliki konfiguracyjne IDE (IntelliJ IDEA / VS Code / Eclipse)
 .idea/
-*.sln.iml
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
 
-# System
+# Pobrany lokalnie Maven i logi
+.mvn/
+*.log
+*.jar
+*.war
+
+# Pliki systemowe
 .DS_Store
 Thumbs.db
