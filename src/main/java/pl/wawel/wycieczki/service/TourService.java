@@ -178,6 +178,25 @@ public class TourService {
             return "BLAD: Nie znaleziono wycieczki.";
         }
 
+        // Walidacja limitu miejsc PRZED mutacja wycieczki
+        if (updatedData.maxSpots <= 0) {
+            return "BLAD: Limit miejsc musi wynosic co najmniej 1.";
+        }
+        int bookedSpots = tour.maxSpots - tour.availableSpots;
+        if (updatedData.maxSpots < bookedSpots) {
+            return "BLAD: Nie mozna ustawic limitu miejsc na " + updatedData.maxSpots
+                    + ", poniewaz zajete sa juz " + bookedSpots + " miejsca.";
+        }
+
+        // Walidacja godzin na tymczasowym obiekcie - bez psucia aktualnych danych przy bledzie
+        Tour timeCheck = new Tour();
+        timeCheck.startTime = updatedData.startTime;
+        timeCheck.endTime = updatedData.endTime;
+        timeCheck.calculateDuration();
+        if ("Niepoprawny czas".equals(timeCheck.durationText) || "Brak danych".equals(timeCheck.durationText)) {
+            return "BLAD: Godzina zakonczenia musi byc pozniejsza niz godzina rozpoczecia!";
+        }
+
         // Sprawdzamy, czy zmienily sie istotne warunki (data, godziny lub opis/trasa)
         boolean importantChange = !tour.date.equals(updatedData.date)
                 || !tour.startTime.equals(updatedData.startTime)
@@ -185,7 +204,7 @@ public class TourService {
                 || !tour.title.equals(updatedData.title)
                 || !tour.description.equals(updatedData.description);
 
-        // Aktualizujemy pola wycieczki
+        // Aktualizujemy pola wycieczki dopiero po przejsciu walidacji
         tour.title = updatedData.title;
         tour.location = updatedData.location;
         tour.description = updatedData.description;
@@ -193,13 +212,11 @@ public class TourService {
         tour.date = updatedData.date;
         tour.startTime = updatedData.startTime;
         tour.endTime = updatedData.endTime;
+        tour.durationText = timeCheck.durationText;
         tour.guideAvailable = updatedData.guideAvailable;
         tour.allowedAddonCodes = updatedData.allowedAddonCodes;
-        tour.calculateDuration();
-
-        if ("Niepoprawny czas".equals(tour.durationText)) {
-            return "BLAD: Godzina zakonczenia musi byc pozniejsza niz godzina rozpoczecia!";
-        }
+        tour.maxSpots = updatedData.maxSpots;
+        tour.availableSpots = updatedData.maxSpots - bookedSpots;
 
         String reasonText = (changeReason != null && !changeReason.trim().isEmpty())
                 ? changeReason.trim()
@@ -301,20 +318,30 @@ public class TourService {
 
         if (selectedAddonCodes != null) {
             for (String code : selectedAddonCodes) {
-                if ("GUIDE".equals(code)) {
+                if (code == null || code.trim().isEmpty()) {
+                    continue;
+                }
+                String normalizedCode = code.trim().toUpperCase();
+
+                if (tour.allowedAddonCodes == null || !tour.allowedAddonCodes.contains(normalizedCode)) {
+                    return "BLAD: Dodatek '" + normalizedCode + "' nie jest dostepny dla tej wycieczki.";
+                }
+
+                if ("GUIDE".equals(normalizedCode)) {
                     if (!tour.guideAvailable) {
                         return "BLAD: Dla tej wycieczki opcja z przewodnikiem jest niedostepna.";
                     }
                     withGuide = true;
                 }
-                if ("INSURANCE".equals(code)) {
+                if ("INSURANCE".equals(normalizedCode)) {
                     hasInsurance = true;
                 }
 
                 // Pobieramy czytelna nazwe dodatku
                 for (TourAddon addon : addons) {
-                    if (addon.code.equals(code)) {
+                    if (addon.code.equals(normalizedCode)) {
                         addonNames.add(addon.name);
+                        break;
                     }
                 }
             }
@@ -344,6 +371,9 @@ public class TourService {
         Reservation res = findReservationById(reservationId);
         if (res == null) {
             return "BLAD: Nie znaleziono rezerwacji.";
+        }
+        if (!"REQUIRES_ACCEPTANCE".equals(res.status)) {
+            return "BLAD: Tej rezerwacji nie da sie zaakceptowac - nie oczekuje na decyzje klienta.";
         }
 
         Tour tour = findTourById(res.tourId);

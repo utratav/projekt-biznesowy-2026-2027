@@ -100,7 +100,7 @@ public class TourController {
         return createResponse(result);
     }
 
-    // Pomocnicza metoda tworzaca prosta odpowiedz JSON {"status": "..."}
+    // Pomocnicza metoda tworzaca prosta odpowiedz JSON {"message": "..."}
     private Map<String, String> createResponse(String message) {
         Map<String, String> map = new HashMap<>();
         map.put("message", message);
