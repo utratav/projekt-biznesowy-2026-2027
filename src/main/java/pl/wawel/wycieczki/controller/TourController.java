@@ -23,32 +23,32 @@ public class TourController {
         this.tourService = tourService;
     }
 
-    // 1. Pobranie wszystkich wycieczek
+    //Pobranie wszystkich wycieczek
     @GetMapping("/tours")
     public List<Tour> getTours() {
         return tourService.getAllTours();
     }
 
-    // 2. Pobranie wszystkich opcji dodatkowych (Przewodnik, Ubezpieczenie itp.)
+    //Pobranie wszystkich opcji dodatkowych
     @GetMapping("/addons")
     public List<TourAddon> getAddons() {
         return tourService.getAllAddons();
     }
 
-    // 3. Pobranie wszystkich rezerwacji
+    //Pobranie wszystkich rezerwacji
     @GetMapping("/reservations")
     public List<Reservation> getReservations() {
         return tourService.getAllReservations();
     }
 
-    // 4. Dodanie nowej wycieczki (Administrator)
+    //Dodanie nowej wycieczki
     @PostMapping("/tours")
     public Map<String, String> addTour(@RequestBody Tour newTour) {
         String result = tourService.addTour(newTour);
         return createResponse(result);
     }
 
-    // 5. Edycja wycieczki przez Administratora (np. zmiana godzin/trasy przez remont)
+    //Edycja wycieczki przez Administratora
     @PutMapping("/tours/{id}")
     public Map<String, String> updateTour(
             @PathVariable int id,
@@ -58,7 +58,7 @@ public class TourController {
         return createResponse(result);
     }
 
-    // 6. Usuniecie lub odwolanie wycieczki przez Administratora (np. calkowity remont)
+    //Usuniecie lub odwolanie wycieczki przez Administratora
     @DeleteMapping("/tours/{id}")
     public Map<String, String> deleteOrCancelTour(
             @PathVariable int id,
@@ -67,14 +67,14 @@ public class TourController {
         return createResponse(result);
     }
 
-    // 7. Dodanie nowej opcji dodatkowej do systemu (Administrator - latwa rozbudowa)
+    //Dodanie nowej opcji dodatkowej
     @PostMapping("/addons")
     public Map<String, String> addAddon(@RequestBody TourAddon newAddon) {
         String result = tourService.addNewAddon(newAddon);
         return createResponse(result);
     }
 
-    // 8. Zlozenie rezerwacji przez Klienta
+    //Zlozenie rezerwacji
     @PostMapping("/reservations")
     public Map<String, String> createReservation(@RequestBody ReservationRequest request) {
         String result = tourService.createReservation(
@@ -86,14 +86,14 @@ public class TourController {
         return createResponse(result);
     }
 
-    // 9. Klient akceptuje zmienione warunki wycieczki (po edycji przez Admina)
+    //Klient akceptuje zmienione warunki
     @PostMapping("/reservations/{id}/accept")
     public Map<String, String> acceptChanges(@PathVariable int id) {
         String result = tourService.acceptTourChanges(id);
         return createResponse(result);
     }
 
-    // 10. Klient anuluje rezerwacje (sprawdza Ubezpieczenie lub wine organizatora)
+    //Klient anuluje rezerwacje (sprawdza Ubezpieczenie lub wine organizatora)
     @PostMapping("/reservations/{id}/cancel")
     public Map<String, String> cancelReservation(@PathVariable int id) {
         String result = tourService.cancelReservationByCustomer(id);

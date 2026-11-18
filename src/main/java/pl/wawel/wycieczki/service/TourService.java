@@ -9,10 +9,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Warstwa logiki biznesowej (Service).
- * Przechowuje dane w pamieci (bez bazy danych) i realizuje wszystkie reguly biznesowe.
- */
 @Service
 public class TourService {
 
@@ -27,11 +23,8 @@ public class TourService {
         initSampleData();
     }
 
-    /**
-     * Dane startowe w pamieci - przykladowe dodatki i wycieczki po Wawelu.
-     */
     private void initSampleData() {
-        // 1. Dodajemy dostepne w systemie opcje dodatkowe (latwa rozbudowa)
+        //dane poczatkowe
         addons.add(new TourAddon("GUIDE", "Przewodnik na zywo",
                 "Zwiedzanie grupowe z licencjonowanym przewodnikiem zamkowym."));
         addons.add(new TourAddon("AUDIOGUIDE", "Audioprzewodnik PL/EN",
@@ -41,7 +34,6 @@ public class TourService {
         addons.add(new TourAddon("VIP_PASS", "Wejscie VIP bez kolejki",
                 "Priorytetowe wejscie na trase bez oczekiwania przy bramie."));
 
-        // 2. Dodajemy przykladowe wycieczki po Wawelu
         Tour t1 = new Tour(
                 nextTourId++,
                 "Reprezentacyjne Komnaty Krolewskie",
@@ -88,15 +80,11 @@ public class TourService {
         tours.add(t2);
         tours.add(t3);
 
-        // 3. Jedna gotowa rezerwacja na start (zeby od razu moc przetestowac np. remont / edycje przez Admina)
         createReservation(t1.id, "Jan Kowalski (rezerwacja sprzed 2 msc)", 2,
                 Arrays.asList("GUIDE", "INSURANCE"));
     }
 
-    // =========================================================================
     // POBIERANIE DANYCH
-    // =========================================================================
-
     public List<Tour> getAllTours() {
         return tours;
     }
@@ -127,12 +115,9 @@ public class TourService {
         return null;
     }
 
-    // =========================================================================
-    // LOGIKA ADMINISTRATORA: DODAWANIE, EDYCJA (REMONT) I ODWOLYWANIE WYCIECZEK
-    // =========================================================================
-
+    //LOGIKA ADMINISTRATORA
     /**
-     * Dodanie nowej opcji / dodatku do systemu (np. nowe ubezpieczenie, transport itp.).
+     * Dodanie nowej opcji
      */
     public String addNewAddon(TourAddon newAddon) {
         if (newAddon.code == null || newAddon.code.trim().isEmpty()) {
@@ -150,7 +135,7 @@ public class TourService {
     }
 
     /**
-     * Dodanie nowej wycieczki przez Administratora.
+     * Dodanie nowej wycieczki
      */
     public String addTour(Tour newTour) {
         newTour.id = nextTourId++;
@@ -168,9 +153,6 @@ public class TourService {
 
     /**
      * Edycja istniejacej wycieczki przez Administratora.
-     * REGULA BIZNESOWA: Jesli na wycieczke sa juz zapisani klienci, a Admin zmienia termin,
-     * godziny lub program (np. z powodu czesciowego remontu), istniejace rezerwacje
-     * przechodza w stan "REQUIRES_ACCEPTANCE" (wymagaja akceptacji lub bezkosztowej rezygnacji klienta).
      */
     public String updateTour(int tourId, Tour updatedData, String changeReason) {
         Tour tour = findTourById(tourId);
@@ -178,7 +160,6 @@ public class TourService {
             return "BLAD: Nie znaleziono wycieczki.";
         }
 
-        // Walidacja limitu miejsc PRZED mutacja wycieczki
         if (updatedData.maxSpots <= 0) {
             return "BLAD: Limit miejsc musi wynosic co najmniej 1.";
         }
@@ -188,7 +169,6 @@ public class TourService {
                     + ", poniewaz zajete sa juz " + bookedSpots + " miejsca.";
         }
 
-        // Walidacja godzin na tymczasowym obiekcie - bez psucia aktualnych danych przy bledzie
         Tour timeCheck = new Tour();
         timeCheck.startTime = updatedData.startTime;
         timeCheck.endTime = updatedData.endTime;
@@ -197,14 +177,12 @@ public class TourService {
             return "BLAD: Godzina zakonczenia musi byc pozniejsza niz godzina rozpoczecia!";
         }
 
-        // Sprawdzamy, czy zmienily sie istotne warunki (data, godziny lub opis/trasa)
         boolean importantChange = !tour.date.equals(updatedData.date)
                 || !tour.startTime.equals(updatedData.startTime)
                 || !tour.endTime.equals(updatedData.endTime)
                 || !tour.title.equals(updatedData.title)
                 || !tour.description.equals(updatedData.description);
 
-        // Aktualizujemy pola wycieczki dopiero po przejsciu walidacji
         tour.title = updatedData.title;
         tour.location = updatedData.location;
         tour.description = updatedData.description;
@@ -222,7 +200,7 @@ public class TourService {
                 ? changeReason.trim()
                 : "Zmiana harmonogramu lub trasy przez organizatora.";
 
-        // Jesli zaszla istotna zmiana, powiadamiamy wszystkich klientow z aktywna rezerwacja
+        //powiadamiamy wszystkich klientow z aktywna rezerwacja
         if (importantChange) {
             tour.status = "MODIFIED";
             tour.adminMessage = "Zmiana warunkow: " + reasonText;
@@ -242,11 +220,8 @@ public class TourService {
 
     /**
      * Usuwanie lub odwolywanie wycieczki przez Administratora (np. z powodu remontu).
-     * REGULA BIZNESOWA:
-     * 1. Jesli nikt nie zarezerwowal wycieczki -> usuwamy ja calkowicie z listy.
-     * 2. Jesli ktos juz zarezerwowal wycieczke (np. 2 miesiace wczesniej) -> NIE WOLNO jej usunac!
-     *    Zmieniamy jej status na "CANCELLED" (Odwolana), a rezerwacjom klientow ustawiamy
-     *    status "CANCELLED_BY_ADMIN" z podaniem powodu (np. Remont zamku).
+     * Jesli nikt nie zarezerwowal wycieczki -> usuwamy ja calkowicie z listy.
+     * Jesli ktos juz zarezerwowal wycieczke (np. 2 miesiace wczesniej) -> NIE WOLNO jej usunac!
      */
     public String deleteOrCancelTour(int tourId, String reason) {
         Tour tour = findTourById(tourId);
@@ -254,7 +229,7 @@ public class TourService {
             return "BLAD: Nie znaleziono wycieczki.";
         }
 
-        // Sprawdzamy, czy istnieja jakiekolwiek rezerwacje na te wycieczke
+        //Sprawdzanie rezerwacji
         boolean hasAnyReservations = false;
         for (Reservation res : reservations) {
             if (res.tourId == tourId) {
@@ -263,13 +238,13 @@ public class TourService {
             }
         }
 
-        // Przypadek 1: Brak rezerwacji -> mozna bezpiecznie usunac z listy
+        //Brak rezerwacji
         if (!hasAnyReservations) {
             tours.remove(tour);
             return "USUNIETO: Wycieczka nie miala rezerwacji, wiec zostala usunieta.";
         }
 
-        // Przypadek 2: Sa rezerwacje -> blokujemy fizyczne usuniecie, odwolujemy wycieczke
+        //Sa rezerwacje - odwolujemy wycieczke
         String cancelReason = (reason != null && !reason.trim().isEmpty())
                 ? reason.trim()
                 : "Wypadl nagly remont / przyczyny techniczne.";
@@ -286,13 +261,9 @@ public class TourService {
 
         return "ODWOLANO: Na wycieczke byly juz rezerwacje. Zamiast usuniecia zmieniono jej status na ODWOLANA i poinformowano klientow.";
     }
-
-    // =========================================================================
-    // LOGIKA KLIENTA: REZERWACJA, AKCEPTACJA ZMIAN I ANULOWANIE (UBEZPIECZENIE)
-    // =========================================================================
-
+    //LOGIKA KLIENTA
     /**
-     * Rezerwacja wycieczki przez klienta wraz z wybranymi opcjami dodatkowymi (suwakami).
+     * Rezerwacja wycieczki
      */
     public String createReservation(int tourId, String customerName, int participants, List<String> selectedAddonCodes) {
         Tour tour = findTourById(tourId);
@@ -337,7 +308,6 @@ public class TourService {
                     hasInsurance = true;
                 }
 
-                // Pobieramy czytelna nazwe dodatku
                 for (TourAddon addon : addons) {
                     if (addon.code.equals(normalizedCode)) {
                         addonNames.add(addon.name);
@@ -347,7 +317,6 @@ public class TourService {
             }
         }
 
-        // Zmniejszamy liczbe wolnych miejsc
         tour.availableSpots = tour.availableSpots - participants;
 
         Reservation reservation = new Reservation(
@@ -365,7 +334,7 @@ public class TourService {
     }
 
     /**
-     * Klient akceptuje nowe warunki wycieczki po tym, jak Admin zmienil jej termin/program (np. przez remont).
+     * Akceptacja nowych warunkow wycieczki po tym, jak zmieniiono jej termin
      */
     public String acceptTourChanges(int reservationId) {
         Reservation res = findReservationById(reservationId);
@@ -389,11 +358,9 @@ public class TourService {
 
     /**
      * Anulowanie rezerwacji przez Klienta.
-     * REGULA BIZNESOWA:
-     * 1. Jesli Admin zmienil warunki wycieczki (status "REQUIRES_ACCEPTANCE", np. remont) ->
-     *    klient ma prawo zrezygnowac ZAWSZE (nawet bez ubezpieczenia!).
-     * 2. Jesli wycieczka odbywa sie normalnie ("CONFIRMED"), a klient sam chce zrezygnowac ->
-     *    sprawdzamy, czy wybral suwak "Ubezpieczenie od rezygnacji" (hasInsurance).
+     * 1. Jesli Admin zmienil warunki wycieczki klient ma prawo zrezygnowac zawsze.
+     * 2. Jesli wycieczka odbywa sie normalnie, a klient sam chce zrezygnowac sprawdzamy,
+     * czy wybral Ubezpieczenie od rezygnacji
      */
     public String cancelReservationByCustomer(int reservationId) {
         Reservation res = findReservationById(reservationId);
@@ -405,7 +372,7 @@ public class TourService {
             return "BLAD: Ta rezerwacja jest juz anulowana.";
         }
 
-        // Przypadek 1: Organizator zmienil warunki (np. remont) -> rezygnacja dozwolona bez ubezpieczenia
+        //Organizator zmienil warunki - rezygnacja dozwolona bez ubezpieczenia
         if ("REQUIRES_ACCEPTANCE".equals(res.status)) {
             res.status = "CANCELLED_BY_USER";
             res.statusNote = "Klient odrzucil zmienione warunki wycieczki (bezplatna rezygnacja z winy organizatora).";
@@ -413,7 +380,7 @@ public class TourService {
             return "OK";
         }
 
-        // Przypadek 2: Klient rezygnuje z wlasnej woli -> wymagane Ubezpieczenie od rezygnacji
+        //Klient rezygnuje z wlasnej woli - wymagane Ubezpieczenie od rezygnacji
         if (!res.hasInsurance) {
             return "BLAD: Nie mozna anulowac potwierdzonej rezerwacji z wlasnej woli, poniewaz przy rezerwacji nie wybrano opcji 'Ubezpieczenie od rezygnacji'!";
         }
@@ -425,7 +392,7 @@ public class TourService {
     }
 
     /**
-     * Pomocnicza metoda zwracajaca zwolnione miejsca do puli wycieczki.
+     * metoda zwracajaca zwolnione miejsca do puli wycieczki.
      */
     private void returnSpotsToTour(int tourId, int spots) {
         Tour tour = findTourById(tourId);

@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Klasa reprezentujaca rezerwacje wycieczki przez uzytkownika.
- * Przechowuje tzw. Snapshot (migawke warunkow z dnia rezerwacji) oraz aktualny status.
+ * Klasa reprezentujaca rezerwacje
  */
 public class Reservation {
 
@@ -16,17 +15,17 @@ public class Reservation {
     public int participants;
 
     public boolean withGuide;           // Czy wybrano opcje z przewodnikiem
-    public boolean hasInsurance;        // Czy wybrano dodatek: Ubezpieczenie od rezygnacji
-    public List<String> selectedAddons = new ArrayList<>(); // Lista wybranych opcji dodatkowych
+    public boolean hasInsurance;        // Czy wybrano dodatek
+    public List<String> selectedAddons = new ArrayList<>(); //Lista wybranych opcji dodatkowych
 
-    // Zapamietane warunki z momentu rezerwacji (data i godziny), gdyby Admin pozniej edytowal wycieczke
+    //Zapamietane warunki z momentu rezerwacji (data i godziny)
     public String originalDateAndTime;
 
     /*
      * Mozliwe statusy rezerwacji:
      * - "CONFIRMED"            -> Potwierdzona
      * - "REQUIRES_ACCEPTANCE"  -> Admin zmienil wycieczke (np. remont) - czeka na decyzje klienta
-     * - "CANCELLED_BY_ADMIN"   -> Odwolana przez organizatora (np. calkowity remont)
+     * - "CANCELLED_BY_ADMIN"   -> Odwolana przez organizatora
      * - "CANCELLED_BY_USER"    -> Anulowana przez klienta
      */
     public String status = "CONFIRMED";

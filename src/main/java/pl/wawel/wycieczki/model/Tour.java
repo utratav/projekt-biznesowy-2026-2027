@@ -6,30 +6,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Klasa reprezentujaca pojedyncza wycieczke w katalogu (np. po Wawelu).
+ * Klasa reprezentujaca pojedyncza wycieczke.
  */
 public class Tour {
 
     public int id;
-    public String title;            // Nazwa wycieczki
-    public String location;         // Miasto / miejsce (np. Krakow - Wawel)
-    public String description;      // Opis wycieczki
-    public String whatIsIncluded;   // Co zawiera wycieczka
-    public String date;             // Data wycieczki (np. "2026-05-15")
-    public String startTime;        // Godzina rozpoczecia (np. "10:00")
-    public String endTime;          // Godzina zakonczenia (np. "12:30")
-    public String durationText;     // Wyliczony czas trwania (np. "2 godz. 30 min")
+    public String title;
+    public String location;
+    public String description;
+    public String whatIsIncluded;
+    public String date;
+    public String startTime;
+    public String endTime;
+    public String durationText;
 
-    public int maxSpots;            // Pula wszystkich miejsc
-    public int availableSpots;      // Pozostale wolne miejsca
-    public boolean guideAvailable;  // Czy dla tej wycieczki dostepny jest wariant z przewodnikiem
+    public int maxSpots;
+    public int availableSpots;
+    public boolean guideAvailable;
 
-    // Lista kodow dodatkow dostepnych dla tej wycieczki (np. "GUIDE", "INSURANCE", "AUDIOGUIDE")
     public List<String> allowedAddonCodes = new ArrayList<>();
 
-    // Status wycieczki: "ACTIVE" (Aktywna), "MODIFIED" (Zmieniona przez Admina), "CANCELLED" (Odwolana np. remont)
+    // Status wycieczki: "ACTIVE", "MODIFIED", "CANCELLED"
     public String status = "ACTIVE";
-    public String adminMessage = ""; // Komunikat od administratora (np. powod remontu lub zmiany godzin)
+    public String adminMessage = ""; // Komunikat
 
     public Tour() {
     }
@@ -54,9 +53,6 @@ public class Tour {
         this.calculateDuration();
     }
 
-    /**
-     * Prosta metoda biznesowa wyliczajaca czas trwania wycieczki na podstawie godzin "od - do".
-     */
     public void calculateDuration() {
         try {
             LocalTime start = LocalTime.parse(this.startTime);
