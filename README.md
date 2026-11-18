@@ -1,0 +1,152 @@
+# Moduł wycieczek – Zamek Królewski na Wawelu
+
+Prosty system katalogu, konfiguracji wariantów i rezerwacji wycieczek.  
+Klient przegląda ofertę i rezerwuje miejsca; administrator zarządza wycieczkami oraz opcjami dodatkowymi.
+
+---
+
+## Tech stack
+
+| Element | Technologia |
+|--------|-------------|
+| Język | Java 17+ |
+| Backend | Spring Boot 3.2 (`spring-boot-starter-web`) |
+| API | REST + JSON |
+| Frontend | HTML, CSS, JavaScript (bez frameworków) |
+| Build | Maven |
+| Dane | w pamięci (bez bazy danych) |
+
+Po restarcie aplikacji dane startowe wracają do stanu początkowego.
+
+---
+
+## Uruchomienie
+
+**Wymagania:** Java 17+ oraz Maven (albo uruchomienie z IntelliJ IDEA).
+
+```bash
+mvn spring-boot:run
+```
+
+albo:
+
+```bash
+mvn package
+java -jar target/modul-wycieczek-1.0.0.jar
+```
+
+Aplikacja: [http://localhost:8080](http://localhost:8080)
+
+Główna klasa startowa: `pl.wawel.wycieczki.WawelApplication`.
+
+---
+
+## Architektura
+
+```
+Przeglądarka (HTML/CSS/JS)
+        │  fetch /api/...
+        ▼
+TourController   ← endpointy REST
+        │
+        ▼
+TourService      ← logika biznesowa + dane w pamięci
+        │
+        ▼
+Modele: Tour, TourAddon, Reservation
+```
+
+| Warstwa | Pliki | Rola |
+|--------|--------|------|
+| Start | `WawelApplication.java` | uruchomienie Spring Boot |
+| API | `TourController.java` | mapowanie HTTP → serwis |
+| Logika | `TourService.java` | reguły biznesowe, listy w pamięci |
+| Model | `Tour`, `TourAddon`, `Reservation` | struktury danych |
+| UI | `static/index.html`, `app.js`, `style.css` | interfejs użytkownika |
+
+Przełącznik **Użytkownik / Administrator** działa tylko w UI (demo bez logowania).
+
+---
+
+## Funkcje
+
+### Klient
+- katalog wycieczek z filtrem (z przewodnikiem / bez)
+- rezerwacja z wyborem dodatków (np. przewodnik, audioprzewodnik, ubezpieczenie, VIP)
+- podgląd własnych rezerwacji i statusów
+- akceptacja zmienionych warunków albo rezygnacja
+- anulowanie rezerwacji (z zasadą ubezpieczenia)
+
+### Administrator
+- dodawanie i edycja wycieczek
+- usuwanie / odwoływanie wycieczki (np. remont)
+- dodawanie nowych opcji dodatkowych (łatwa rozbudowa)
+- podgląd wszystkich rezerwacji
+
+---
+
+## Reguły biznesowe
+
+1. **Edycja wycieczki przez admina** (data, godziny, tytuł, opis)  
+   → aktywne rezerwacje przechodzą w status `REQUIRES_ACCEPTANCE`.  
+   Klient musi zaakceptować nowe warunki albo zrezygnować bez kosztów.
+
+2. **Odwołanie wycieczki z istniejącymi rezerwacjami**  
+   → wycieczka nie jest usuwana z listy, dostaje status `CANCELLED`,  
+   a rezerwacje status `CANCELLED_BY_ADMIN`.
+
+3. **Anulowanie przez klienta**
+   - po zmianie warunków (`REQUIRES_ACCEPTANCE`) → zawsze dozwolone
+   - przy potwierdzonej rezerwacji (`CONFIRMED`) → tylko z dodatkiem **Ubezpieczenie od rezygnacji**
+
+4. **Miejsca**  
+   Przy rezerwacji maleją, przy anulowaniu wracają.  
+   Przy edycji limitu nie można zejść poniżej już zajętych miejsc.
+
+5. **Dodatki**  
+   Przy rezerwacji dozwolone są tylko kody z listy `allowedAddonCodes` danej wycieczki.
+
+---
+
+## Główne endpointy API
+
+| Metoda | Endpoint | Opis |
+|--------|----------|------|
+| `GET` | `/api/tours` | lista wycieczek |
+| `POST` | `/api/tours` | dodanie wycieczki |
+| `PUT` | `/api/tours/{id}` | edycja wycieczki |
+| `DELETE` | `/api/tours/{id}` | usunięcie / odwołanie |
+| `GET` | `/api/addons` | lista dodatków |
+| `POST` | `/api/addons` | nowy dodatek |
+| `GET` | `/api/reservations` | lista rezerwacji |
+| `POST` | `/api/reservations` | nowa rezerwacja |
+| `POST` | `/api/reservations/{id}/accept` | akceptacja zmian |
+| `POST` | `/api/reservations/{id}/cancel` | anulowanie przez klienta |
+
+Odpowiedzi operacji zwracają JSON w formie: `{ "message": "..." }`.
+
+---
+
+## Statusy
+
+**Wycieczka:** `ACTIVE`, `MODIFIED`, `CANCELLED`  
+**Rezerwacja:** `CONFIRMED`, `REQUIRES_ACCEPTANCE`, `CANCELLED_BY_ADMIN`, `CANCELLED_BY_USER`
+
+---
+
+## Struktura projektu (skrót)
+
+```
+src/main/java/pl/wawel/wycieczki/
+  WawelApplication.java
+  controller/TourController.java
+  service/TourService.java
+  model/Tour.java
+  model/TourAddon.java
+  model/Reservation.java
+src/main/resources/static/
+  index.html
+  app.js
+  style.css
+pom.xml
+```
