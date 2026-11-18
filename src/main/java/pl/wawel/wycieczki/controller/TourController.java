@@ -25,9 +25,7 @@ public class TourController {
 
     //Pobranie wszystkich wycieczek
     @GetMapping("/tours")
-    public List<Tour> getTours() {
-        return tourService.getAllTours();
-    }
+    public List<Tour> getTours() { return tourService.getAllTours(); }
 
     //Pobranie wszystkich opcji dodatkowych
     @GetMapping("/addons")
