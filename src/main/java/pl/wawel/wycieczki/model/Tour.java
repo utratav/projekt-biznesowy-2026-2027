@@ -52,15 +52,19 @@ public class Tour {
         this.calculateDuration();
     }
 
-    public void calculateDuration() {
+    /**
+     * Wylicza czas trwania wycieczki.
+     * @return true gdy godziny sa poprawne (koniec po starcie), false w przeciwnym razie
+     */
+    public boolean calculateDuration() {
         try {
             LocalTime start = LocalTime.parse(this.startTime);
             LocalTime end = LocalTime.parse(this.endTime);
             long totalMinutes = Duration.between(start, end).toMinutes();
 
             if (totalMinutes <= 0) {
-                this.durationText = "Niepoprawny czas";
-                return;
+                this.durationText = "";
+                return false;
             }
 
             long hours = totalMinutes / 60;
@@ -73,8 +77,10 @@ public class Tour {
             } else {
                 this.durationText = minutes + " min";
             }
+            return true;
         } catch (Exception e) {
-            this.durationText = "Brak danych";
+            this.durationText = "";
+            return false;
         }
     }
 }

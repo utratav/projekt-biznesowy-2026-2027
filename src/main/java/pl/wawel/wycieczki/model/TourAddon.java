@@ -1,14 +1,14 @@
 package pl.wawel.wycieczki.model;
 
 /**
- * Klasa reprezentujaca opcje dodatkowa (dodatek do wycieczki),
- * np. Przewodnik, Audioprzewodnik, Ubezpieczenie od rezygnacji.
+ * Opcja dodatkowa do wycieczki.
+ * Kod moze byc systemowy ({@link AddonCode}) albo dowolny, dodany przez administratora.
  */
 public class TourAddon {
 
-    public String code;        //"GUIDE", "INSURANCE", "AUDIOGUIDE"
-    public String name;        // nazwa
-    public String description; // opis
+    public String code;
+    public String name;
+    public String description;
 
     public TourAddon() {
     }
@@ -17,5 +17,9 @@ public class TourAddon {
         this.code = code;
         this.name = name;
         this.description = description;
+    }
+
+    public TourAddon(AddonCode code, String name, String description) {
+        this(code.name(), name, description);
     }
 }

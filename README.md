@@ -47,24 +47,32 @@ Główna klasa startowa: `pl.wawel.wycieczki.WawelApplication`.
 Przeglądarka (HTML/CSS/JS)
         │  fetch /api/...
         ▼
-TourController   ← endpointy REST
+Kontrolery (REST):
+  TourController | AddonController | ReservationController
         │
         ▼
-TourService      ← logika biznesowa + dane w pamięci
+Serwisy:
+  TourService | AddonService | ReservationService
         │
         ▼
-Modele: Tour, TourAddon, Reservation
+InMemoryDataStore  ← wspólne dane w pamięci
+        │
+        ▼
+Modele + enumy (Tour, Reservation, TourAddon, statusy, AddonCode)
 ```
 
 | Warstwa | Pliki | Rola |
 |--------|--------|------|
 | Start | `WawelApplication.java` | uruchomienie Spring Boot |
-| API | `TourController.java` | mapowanie HTTP → serwis |
-| Logika | `TourService.java` | reguły biznesowe, listy w pamięci |
-| Model | `Tour`, `TourAddon`, `Reservation` | struktury danych |
+| API | `TourController`, `AddonController`, `ReservationController` | endpointy REST per domena |
+| Logika | `TourService`, `AddonService`, `ReservationService` | reguły biznesowe |
+| Dane | `InMemoryDataStore` | wspólne listy w pamięci |
+| Startowe dane | `SampleDataLoader` | przykładowe wycieczki i rezerwacja |
+| Model | `Tour`, `TourAddon`, `Reservation`, enumy | struktury danych |
 | UI | `static/index.html`, `app.js`, `style.css` | interfejs użytkownika |
 
-Przełącznik **Użytkownik / Administrator** działa tylko w UI (demo bez logowania).
+Przełącznik **Użytkownik / Administrator** działa tylko w UI (demo bez logowania).  
+Adresy API (`/api/tours`, `/api/addons`, `/api/reservations`) bez zmian dla frontendu.
 
 ---
 
@@ -133,6 +141,7 @@ Statusy są typami wyliczeniowymi — bezpieczniejsze niż porównywanie napisó
 
 - `TourStatus`: `ACTIVE`, `MODIFIED`, `CANCELLED`
 - `ReservationStatus`: `CONFIRMED`, `REQUIRES_ACCEPTANCE`, `CANCELLED_BY_ADMIN`, `CANCELLED_BY_USER`
+- `AddonCode`: systemowe kody z logiką biznesową (`GUIDE`, `INSURANCE`, …); admin może dodać też własny kod (String)
 
 W JSON API trafiają jako nazwy enumów (np. `"CANCELLED"`), więc frontend działa bez zmian.
 
@@ -143,11 +152,19 @@ W JSON API trafiają jako nazwy enumów (np. `"CANCELLED"`), więc frontend dzia
 ```
 src/main/java/pl/wawel/wycieczki/
   WawelApplication.java
-  controller/TourController.java
-  service/TourService.java
-  model/Tour.java
-  model/TourAddon.java
-  model/Reservation.java
+  config/SampleDataLoader.java
+  controller/
+    TourController.java
+    AddonController.java
+    ReservationController.java
+    ApiResponses.java
+  service/
+    TourService.java
+    AddonService.java
+    ReservationService.java
+  store/InMemoryDataStore.java
+  dto/ReservationRequest.java
+  model/  (Tour, TourAddon, Reservation, enumy)
 src/main/resources/static/
   index.html
   app.js
