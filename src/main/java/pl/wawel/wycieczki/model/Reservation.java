@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Klasa reprezentujaca rezerwacje
+ * Klasa reprezentujaca rezerwacje.
  */
 public class Reservation {
 
@@ -14,21 +14,13 @@ public class Reservation {
     public String customerName;
     public int participants;
 
-    public boolean withGuide;           // Czy wybrano opcje z przewodnikiem
-    public boolean hasInsurance;        // Czy wybrano dodatek
-    public List<String> selectedAddons = new ArrayList<>(); //Lista wybranych opcji dodatkowych
+    public boolean withGuide;
+    public boolean hasInsurance;
+    public List<String> selectedAddons = new ArrayList<>();
 
-    //Zapamietane warunki z momentu rezerwacji (data i godziny)
     public String originalDateAndTime;
 
-    /*
-     * Mozliwe statusy rezerwacji:
-     * - "CONFIRMED"            -> Potwierdzona
-     * - "REQUIRES_ACCEPTANCE"  -> Admin zmienil wycieczke (np. remont) - czeka na decyzje klienta
-     * - "CANCELLED_BY_ADMIN"   -> Odwolana przez organizatora
-     * - "CANCELLED_BY_USER"    -> Anulowana przez klienta
-     */
-    public String status = "CONFIRMED";
+    public ReservationStatus status = ReservationStatus.CONFIRMED;
     public String statusNote = "Rezerwacja aktywna i potwierdzona.";
 
     public Reservation() {
@@ -45,7 +37,7 @@ public class Reservation {
         this.hasInsurance = hasInsurance;
         this.selectedAddons = selectedAddons;
         this.originalDateAndTime = tour.date + " (" + tour.startTime + " - " + tour.endTime + ")";
-        this.status = "CONFIRMED";
+        this.status = ReservationStatus.CONFIRMED;
         this.statusNote = "Rezerwacja aktywna i potwierdzona.";
     }
 }

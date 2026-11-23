@@ -26,9 +26,8 @@ public class Tour {
 
     public List<String> allowedAddonCodes = new ArrayList<>();
 
-    // Status wycieczki: "ACTIVE", "MODIFIED", "CANCELLED"
-    public String status = "ACTIVE";
-    public String adminMessage = ""; // Komunikat
+    public TourStatus status = TourStatus.ACTIVE;
+    public String adminMessage = "";
 
     public Tour() {
     }
@@ -48,7 +47,7 @@ public class Tour {
         this.availableSpots = maxSpots;
         this.guideAvailable = guideAvailable;
         this.allowedAddonCodes = allowedAddonCodes;
-        this.status = "ACTIVE";
+        this.status = TourStatus.ACTIVE;
         this.adminMessage = "";
         this.calculateDuration();
     }

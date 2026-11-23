@@ -127,10 +127,14 @@ Odpowiedzi operacji zwracają JSON w formie: `{ "message": "..." }`.
 
 ---
 
-## Statusy
+## Statusy (enum, nie String)
 
-**Wycieczka:** `ACTIVE`, `MODIFIED`, `CANCELLED`  
-**Rezerwacja:** `CONFIRMED`, `REQUIRES_ACCEPTANCE`, `CANCELLED_BY_ADMIN`, `CANCELLED_BY_USER`
+Statusy są typami wyliczeniowymi — bezpieczniejsze niż porównywanie napisów:
+
+- `TourStatus`: `ACTIVE`, `MODIFIED`, `CANCELLED`
+- `ReservationStatus`: `CONFIRMED`, `REQUIRES_ACCEPTANCE`, `CANCELLED_BY_ADMIN`, `CANCELLED_BY_USER`
+
+W JSON API trafiają jako nazwy enumów (np. `"CANCELLED"`), więc frontend działa bez zmian.
 
 ---
 

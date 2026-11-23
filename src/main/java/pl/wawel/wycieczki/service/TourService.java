@@ -2,8 +2,10 @@ package pl.wawel.wycieczki.service;
 
 import org.springframework.stereotype.Service;
 import pl.wawel.wycieczki.model.Reservation;
+import pl.wawel.wycieczki.model.ReservationStatus;
 import pl.wawel.wycieczki.model.Tour;
 import pl.wawel.wycieczki.model.TourAddon;
+import pl.wawel.wycieczki.model.TourStatus;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -140,7 +142,7 @@ public class TourService {
     public String addTour(Tour newTour) {
         newTour.id = nextTourId++;
         newTour.availableSpots = newTour.maxSpots;
-        newTour.status = "ACTIVE";
+        newTour.status = TourStatus.ACTIVE;
         newTour.calculateDuration();
 
         if ("Niepoprawny czas".equals(newTour.durationText)) {
@@ -202,12 +204,12 @@ public class TourService {
 
         //powiadamiamy wszystkich klientow z aktywna rezerwacja
         if (importantChange) {
-            tour.status = "MODIFIED";
+            tour.status = TourStatus.MODIFIED;
             tour.adminMessage = "Zmiana warunkow: " + reasonText;
 
             for (Reservation res : reservations) {
-                if (res.tourId == tourId && "CONFIRMED".equals(res.status)) {
-                    res.status = "REQUIRES_ACCEPTANCE";
+                if (res.tourId == tourId && res.status == ReservationStatus.CONFIRMED) {
+                    res.status = ReservationStatus.REQUIRES_ACCEPTANCE;
                     res.statusNote = "UWAGA: Organizator edytowal wycieczke (" + reasonText + "). "
                             + "Nowy termin: " + tour.date + " (" + tour.startTime + "-" + tour.endTime + "). "
                             + "Zaakceptuj nowe warunki lub zrezygnuj.";
@@ -249,12 +251,12 @@ public class TourService {
                 ? reason.trim()
                 : "Wypadl nagly remont / przyczyny techniczne.";
 
-        tour.status = "CANCELLED";
+        tour.status = TourStatus.CANCELLED;
         tour.adminMessage = "WYCIECZKA ODWOLANA: " + cancelReason;
 
         for (Reservation res : reservations) {
-            if (res.tourId == tourId && !"CANCELLED_BY_USER".equals(res.status)) {
-                res.status = "CANCELLED_BY_ADMIN";
+            if (res.tourId == tourId && res.status != ReservationStatus.CANCELLED_BY_USER) {
+                res.status = ReservationStatus.CANCELLED_BY_ADMIN;
                 res.statusNote = "Wycieczka odwolana przez organizatora! Powod: " + cancelReason;
             }
         }
@@ -270,7 +272,7 @@ public class TourService {
         if (tour == null) {
             return "BLAD: Wycieczka nie istnieje.";
         }
-        if ("CANCELLED".equals(tour.status)) {
+        if (tour.status == TourStatus.CANCELLED) {
             return "BLAD: Ta wycieczka zostala odwolana przez organizatora i nie mozna jej zarezerwowac.";
         }
         if (customerName == null || customerName.trim().isEmpty()) {
@@ -341,7 +343,7 @@ public class TourService {
         if (res == null) {
             return "BLAD: Nie znaleziono rezerwacji.";
         }
-        if (!"REQUIRES_ACCEPTANCE".equals(res.status)) {
+        if (res.status != ReservationStatus.REQUIRES_ACCEPTANCE) {
             return "BLAD: Tej rezerwacji nie da sie zaakceptowac - nie oczekuje na decyzje klienta.";
         }
 
@@ -351,7 +353,7 @@ public class TourService {
             res.tourTitle = tour.title;
         }
 
-        res.status = "CONFIRMED";
+        res.status = ReservationStatus.CONFIRMED;
         res.statusNote = "Zaakceptowano nowe warunki wycieczki.";
         return "OK";
     }
@@ -368,13 +370,13 @@ public class TourService {
             return "BLAD: Nie znaleziono rezerwacji.";
         }
 
-        if ("CANCELLED_BY_USER".equals(res.status) || "CANCELLED_BY_ADMIN".equals(res.status)) {
+        if (res.status.isCancelled()) {
             return "BLAD: Ta rezerwacja jest juz anulowana.";
         }
 
         //Organizator zmienil warunki - rezygnacja dozwolona bez ubezpieczenia
-        if ("REQUIRES_ACCEPTANCE".equals(res.status)) {
-            res.status = "CANCELLED_BY_USER";
+        if (res.status == ReservationStatus.REQUIRES_ACCEPTANCE) {
+            res.status = ReservationStatus.CANCELLED_BY_USER;
             res.statusNote = "Klient odrzucil zmienione warunki wycieczki (bezplatna rezygnacja z winy organizatora).";
             returnSpotsToTour(res.tourId, res.participants);
             return "OK";
@@ -385,7 +387,7 @@ public class TourService {
             return "BLAD: Nie mozna anulowac potwierdzonej rezerwacji z wlasnej woli, poniewaz przy rezerwacji nie wybrano opcji 'Ubezpieczenie od rezygnacji'!";
         }
 
-        res.status = "CANCELLED_BY_USER";
+        res.status = ReservationStatus.CANCELLED_BY_USER;
         res.statusNote = "Anulowano przez klienta (wykorzystano Ubezpieczenie od rezygnacji).";
         returnSpotsToTour(res.tourId, res.participants);
         return "OK";
