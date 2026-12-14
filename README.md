@@ -1,7 +1,9 @@
 # Moduł wycieczek – Zamek Królewski na Wawelu
 
-Prosty system katalogu, konfiguracji wariantów i rezerwacji wycieczek.  
+System katalogu, konfiguracji wariantów i rezerwacji wycieczek.  
 Klient przegląda ofertę i rezerwuje miejsca; administrator zarządza wycieczkami oraz opcjami dodatkowymi.
+
+Dane są trzymane **w pamięci** (bez bazy) — po restarcie wracają przykładowe dane startowe.
 
 ---
 
@@ -10,19 +12,17 @@ Klient przegląda ofertę i rezerwuje miejsca; administrator zarządza wycieczka
 | Element | Technologia |
 |--------|-------------|
 | Język | Java 17+ |
-| Backend | Spring Boot 3.2 (`spring-boot-starter-web`) |
-| API | REST + JSON |
+| Backend | Spring Boot 3.2 (`web` + `validation`) |
+| API | REST + JSON + DTO |
 | Frontend | HTML, CSS, JavaScript (bez frameworków) |
-| Build | Maven |
-| Dane | w pamięci (bez bazy danych) |
-
-Po restarcie aplikacji dane startowe wracają do stanu początkowego.
+| Build / testy | Maven, JUnit 5, MockMvc |
+| Dane | `InMemoryDataStore` (bez bazy) |
 
 ---
 
 ## Uruchomienie
 
-**Wymagania:** Java 17+ oraz Maven (albo uruchomienie z IntelliJ IDEA).
+**Wymagania:** Java 17+ oraz Maven (albo IntelliJ IDEA).
 
 ```bash
 mvn spring-boot:run
@@ -41,51 +41,62 @@ Testy:
 mvn test
 ```
 
-Aplikacja: [http://localhost:8080](http://localhost:8080)
-
-Główna klasa startowa: `pl.wawel.wycieczki.WawelApplication`.
-
-### Jakość API
-- **DTO** na wejściu/wyjściu (`TourWriteRequest`, `AddonWriteRequest`, `*Response`) — klient nie ustawia `status` / `availableSpots` / `id`
-- **`@Valid`** + Bean Validation
-- **`GlobalExceptionHandler`** — błędy biznesowe 400, brak zasobu 404, walidacja 400
-- Modele z **enkapsulacją** (pola prywatne + gettery/settery)
-- ID wycieczki nadawane **po** walidacji godzin
+Aplikacja: [http://localhost:8080](http://localhost:8080)  
+Główna klasa: `pl.wawel.wycieczki.WawelApplication`
 
 ---
 
 ## Architektura
 
+Warstwowy modularny monolit — osobne kontrolery i serwisy per domena:
+
 ```
 Przeglądarka (HTML/CSS/JS)
         │  fetch /api/...
         ▼
-Kontrolery (REST):
+Kontrolery + DTO + @Valid
   TourController | AddonController | ReservationController
         │
         ▼
-Serwisy:
+Serwisy (logika biznesowa)
   TourService | AddonService | ReservationService
         │
         ▼
-InMemoryDataStore  ← wspólne dane w pamięci
+InMemoryDataStore
         │
         ▼
-Modele + enumy (Tour, Reservation, TourAddon, statusy, AddonCode)
+Modele enkapsulowane + enumy
 ```
 
-| Warstwa | Pliki | Rola |
-|--------|--------|------|
-| Start | `WawelApplication.java` | uruchomienie Spring Boot |
-| API | `TourController`, `AddonController`, `ReservationController` | endpointy REST per domena |
+| Warstwa | Elementy | Rola |
+|--------|----------|------|
+| Start | `WawelApplication` | uruchomienie Spring Boot |
+| API | `*Controller`, `GlobalExceptionHandler` | REST, walidacja wejścia, mapowanie błędów HTTP |
+| DTO | `*WriteRequest`, `*Response`, `MessageResponse` | kontrakt API (bez pól wewnętrznych) |
 | Logika | `TourService`, `AddonService`, `ReservationService` | reguły biznesowe |
-| Dane | `InMemoryDataStore` | wspólne listy w pamięci |
-| Startowe dane | `SampleDataLoader` | przykładowe wycieczki i rezerwacja |
-| Model | `Tour`, `TourAddon`, `Reservation`, enumy | struktury danych |
-| UI | `static/index.html`, `app.js`, `style.css` | interfejs użytkownika |
+| Dane | `InMemoryDataStore`, `SampleDataLoader` | stan w pamięci + dane demo |
+| Model | `Tour`, `TourAddon`, `Reservation`, enumy | domena (pola prywatne) |
+| UI | `static/index.html`, `app.js`, `style.css` | interfejs USER / ADMIN |
 
-Przełącznik **Użytkownik / Administrator** działa tylko w UI (demo bez logowania).  
-Adresy API (`/api/tours`, `/api/addons`, `/api/reservations`) bez zmian dla frontendu.
+Przełącznik **Użytkownik / Administrator** działa tylko w UI (demo bez logowania).
+
+---
+
+## DTO, walidacja i obsługa błędów
+
+**Wcześniej** API przyjmowało/zwracało surowe encje — klient mógł wysłać np. `status` albo `availableSpots`.
+
+**Teraz:**
+- wejście: `TourWriteRequest`, `AddonWriteRequest`, `ReservationRequest`
+- wyjście: `TourResponse`, `AddonResponse`, `ReservationResponse`
+- klient **nie ustawia** `id`, `status`, `availableSpots`, `durationText`, `adminMessage`
+- `@Valid` + Bean Validation (`@NotBlank`, `@Min`, …)
+- `GlobalExceptionHandler`:
+  - błąd biznesowy → **400**
+  - brak zasobu → **404**
+  - błąd walidacji → **400**
+- odpowiedzi mutacji: `{ "message": "OK" }` albo `{ "message": "BLAD: ..." }`
+- ID wycieczki nadawane **po** walidacji godzin (bez „dziur” przy błędzie)
 
 ---
 
@@ -93,74 +104,80 @@ Adresy API (`/api/tours`, `/api/addons`, `/api/reservations`) bez zmian dla fron
 
 ### Klient
 - katalog wycieczek z filtrem (z przewodnikiem / bez)
-- rezerwacja z wyborem dodatków (np. przewodnik, audioprzewodnik, ubezpieczenie, VIP)
-- podgląd własnych rezerwacji i statusów
+- rezerwacja z dodatkami (przewodnik, audioprzewodnik, ubezpieczenie, VIP…)
+- podgląd rezerwacji i statusów
 - akceptacja zmienionych warunków albo rezygnacja
-- anulowanie rezerwacji (z zasadą ubezpieczenia)
+- anulowanie (z zasadą ubezpieczenia)
 
 ### Administrator
 - dodawanie i edycja wycieczek
-- usuwanie / odwoływanie wycieczki (np. remont)
-- dodawanie nowych opcji dodatkowych (łatwa rozbudowa)
+- usuwanie / odwoływanie (np. remont)
+- dodawanie nowych opcji dodatkowych
 - podgląd wszystkich rezerwacji
 
 ---
 
 ## Reguły biznesowe
 
-1. **Edycja wycieczki przez admina** (data, godziny, tytuł, opis)  
-   → aktywne rezerwacje przechodzą w status `REQUIRES_ACCEPTANCE`.  
-   Klient musi zaakceptować nowe warunki albo zrezygnować bez kosztów.
+1. **Edycja wycieczki** (data, godziny, tytuł, opis)  
+   → aktywne rezerwacje dostają `REQUIRES_ACCEPTANCE`  
+   → klient akceptuje albo rezygnuje bez kosztów
 
-2. **Odwołanie wycieczki z istniejącymi rezerwacjami**  
-   → wycieczka nie jest usuwana z listy, dostaje status `CANCELLED`,  
-   a rezerwacje status `CANCELLED_BY_ADMIN`.
+2. **Odwołanie z istniejącymi rezerwacjami**  
+   → wycieczka: `CANCELLED` (bez fizycznego usunięcia)  
+   → rezerwacje: `CANCELLED_BY_ADMIN`
 
 3. **Anulowanie przez klienta**
-   - po zmianie warunków (`REQUIRES_ACCEPTANCE`) → zawsze dozwolone
-   - przy potwierdzonej rezerwacji (`CONFIRMED`) → tylko z dodatkiem **Ubezpieczenie od rezygnacji**
+   - `REQUIRES_ACCEPTANCE` → zawsze wolno
+   - `CONFIRMED` → tylko z dodatkiem **Ubezpieczenie od rezygnacji**
 
-4. **Miejsca**  
-   Przy rezerwacji maleją, przy anulowaniu wracają.  
-   Przy edycji limitu nie można zejść poniżej już zajętych miejsc.
+4. **Miejsca** — maleją przy rezerwacji, wracają przy anulowaniu; przy edycji limitu nie wolno zejść poniżej zajętych miejsc
 
-5. **Dodatki**  
-   Przy rezerwacji dozwolone są tylko kody z listy `allowedAddonCodes` danej wycieczki.
+5. **Dodatki** — tylko kody z `allowedAddonCodes` danej wycieczki; `GUIDE` / `INSURANCE` mają specjalną logikę (`AddonCode`)
 
 ---
 
-## Główne endpointy API
+## Endpointy API
 
 | Metoda | Endpoint | Opis |
 |--------|----------|------|
-| `GET` | `/api/tours` | lista wycieczek |
-| `POST` | `/api/tours` | dodanie wycieczki |
-| `PUT` | `/api/tours/{id}` | edycja wycieczki |
+| `GET` | `/api/tours` | lista wycieczek (`TourResponse`) |
+| `POST` | `/api/tours` | dodanie (`TourWriteRequest`) |
+| `PUT` | `/api/tours/{id}` | edycja (`TourWriteRequest` + `reason`) |
 | `DELETE` | `/api/tours/{id}` | usunięcie / odwołanie |
 | `GET` | `/api/addons` | lista dodatków |
-| `POST` | `/api/addons` | nowy dodatek |
+| `POST` | `/api/addons` | nowy dodatek (`AddonWriteRequest`) |
 | `GET` | `/api/reservations` | lista rezerwacji |
-| `POST` | `/api/reservations` | nowa rezerwacja |
+| `POST` | `/api/reservations` | nowa rezerwacja (`ReservationRequest`) |
 | `POST` | `/api/reservations/{id}/accept` | akceptacja zmian |
 | `POST` | `/api/reservations/{id}/cancel` | anulowanie przez klienta |
 
-Odpowiedzi operacji zwracają JSON w formie: `{ "message": "..." }`.
-
 ---
 
-## Statusy (enum, nie String)
-
-Statusy są typami wyliczeniowymi — bezpieczniejsze niż porównywanie napisów:
+## Enumy (zamiast porównań String)
 
 - `TourStatus`: `ACTIVE`, `MODIFIED`, `CANCELLED`
 - `ReservationStatus`: `CONFIRMED`, `REQUIRES_ACCEPTANCE`, `CANCELLED_BY_ADMIN`, `CANCELLED_BY_USER`
-- `AddonCode`: systemowe kody z logiką biznesową (`GUIDE`, `INSURANCE`, …); admin może dodać też własny kod (String)
+- `AddonCode`: `GUIDE`, `AUDIOGUIDE`, `INSURANCE`, `VIP_PASS` (+ własne kody jako String)
 
-W JSON API trafiają jako nazwy enumów (np. `"CANCELLED"`), więc frontend działa bez zmian.
+Walidacja godzin: `Tour.calculateDuration()` zwraca **boolean** (bez sterowania logiką tekstem `"Niepoprawny czas"`).
 
 ---
 
-## Struktura projektu (skrót)
+## Testy
+
+| Klasa | Co sprawdza |
+|--------|-------------|
+| `TourServiceTest` | dodawanie, ID po walidacji, null-safe update, DTO |
+| `AddonServiceTest` | normalizacja kodu, duplikaty |
+| `ReservationServiceTest` | miejsca, dodatki, ubezpieczenie przy anulowaniu |
+| `TourApiValidationIT` | `@Valid` (400) oraz ignorowanie pól wewnętrznych z JSON |
+
+Profil `test` wyłącza `SampleDataLoader` (`@Profile("!test")`).
+
+---
+
+## Struktura projektu
 
 ```
 src/main/java/pl/wawel/wycieczki/
@@ -170,17 +187,27 @@ src/main/java/pl/wawel/wycieczki/
     TourController.java
     AddonController.java
     ReservationController.java
-    ApiResponses.java
+    GlobalExceptionHandler.java
   service/
     TourService.java
     AddonService.java
     ReservationService.java
   store/InMemoryDataStore.java
-  dto/ReservationRequest.java
-  model/  (Tour, TourAddon, Reservation, enumy)
+  dto/
+    TourWriteRequest.java, TourResponse.java
+    AddonWriteRequest.java, AddonResponse.java
+    ReservationRequest.java, ReservationResponse.java
+    MessageResponse.java
+  exception/
+    BusinessException.java
+    NotFoundException.java
+  model/
+    Tour.java, TourAddon.java, Reservation.java
+    TourStatus.java, ReservationStatus.java, AddonCode.java
 src/main/resources/static/
-  index.html
-  app.js
-  style.css
+  index.html, app.js, style.css
+src/test/java/...
+docs/mapa-modeli.html
 pom.xml
+README.md
 ```
