@@ -1,11 +1,13 @@
 package pl.wawel.wycieczki.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
-import pl.wawel.wycieczki.model.TourAddon;
+import pl.wawel.wycieczki.dto.AddonResponse;
+import pl.wawel.wycieczki.dto.AddonWriteRequest;
+import pl.wawel.wycieczki.dto.MessageResponse;
 import pl.wawel.wycieczki.service.AddonService;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * REST API dodatkow / opcji do wycieczek.
@@ -21,12 +23,12 @@ public class AddonController {
     }
 
     @GetMapping
-    public List<TourAddon> getAddons() {
+    public List<AddonResponse> getAddons() {
         return addonService.getAllAddons();
     }
 
     @PostMapping
-    public Map<String, String> addAddon(@RequestBody TourAddon newAddon) {
-        return ApiResponses.message(addonService.addNewAddon(newAddon));
+    public MessageResponse addAddon(@Valid @RequestBody AddonWriteRequest request) {
+        return new MessageResponse(addonService.addNewAddon(request));
     }
 }

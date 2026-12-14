@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mapa modeli — Wawel Wycieczki (diagram)</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #444;
+      --line: #222;
+      --bg: #faf8f4;
+      --box: #fffef9;
+      --accent: #7b1e26;
+      --blue: #1e3a5f;
+      --green: #1b4332;
+      --orange: #7c2d12;
+      --gray: #3f3f46;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      padding: 10px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .toolbar button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+    }
+    .toolbar span { font-size: 13px; color: #666; }
+
+    .wrap {
+      overflow: auto;
+      padding: 16px;
+    }
+
+    /* Stały „slajd” jak u prowadzącego — wygodny do PDF A4 landscape */
+    .board {
+      position: relative;
+      width: 1400px;
+      height: 980px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #ccc;
+    }
+
+    .title {
+      position: absolute;
+      left: 24px;
+      top: 16px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .subtitle {
+      position: absolute;
+      left: 24px;
+      top: 46px;
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 520px;
+    }
+
+    /* Górna orkiestracja */
+    .orch {
+      position: absolute;
+      left: 24px;
+      top: 78px;
+      right: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+    }
+    .orch .step {
+      border: 1.5px solid var(--line);
+      background: #f3f4f6;
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .orch .arr { color: #666; font-weight: 700; }
+
+    /* Boxy domenowe */
+    .box {
+      position: absolute;
+      border: 2px solid var(--line);
+      background: var(--box);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .box h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      letter-spacing: 0.01em;
+    }
+    .box .iface {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .box .q {
+      font-style: italic;
+      color: var(--muted);
+      margin: 4px 0 6px;
+      font-size: 11.5px;
+    }
+    .box ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+    .box li { margin: 1px 0; }
+    .box .key {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #999;
+      font-size: 11px;
+    }
+    .box .key strong { display: block; margin-bottom: 2px; }
+
+    .nested {
+      border: 1.5px solid #555;
+      background: #fff;
+      border-radius: 3px;
+      padding: 6px 8px;
+      margin-top: 6px;
+    }
+    .nested h4 {
+      margin: 0 0 3px;
+      font-size: 12px;
+    }
+
+    /* kolory nagłówków kontekstów */
+    .catalog { border-color: var(--blue); }
+    .catalog h3 { color: var(--blue); }
+    .addons { border-color: var(--green); }
+    .addons h3 { color: var(--green); }
+    .booking { border-color: var(--orange); }
+    .booking h3 { color: var(--orange); }
+    .capacity { border-color: var(--gray); }
+    .capacity h3 { color: var(--gray); }
+    .store { border-color: var(--accent); }
+    .store h3 { color: var(--accent); }
+
+    /* Pozycje jak na tablicy */
+    #catalog { left: 40px; top: 140px; width: 320px; min-height: 280px; }
+    #addons { left: 400px; top: 140px; width: 300px; min-height: 280px; }
+    #booking { left: 760px; top: 140px; width: 340px; min-height: 320px; }
+    #capacity { left: 400px; top: 460px; width: 300px; min-height: 210px; }
+    #store { left: 40px; top: 460px; width: 320px; min-height: 210px; }
+    #ui { left: 760px; top: 500px; width: 340px; min-height: 170px; }
+
+    /* SVG warstwa strzałek */
+    .arrows {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .arrows path {
+      fill: none;
+      stroke: #111;
+      stroke-width: 1.8;
+      marker-end: url(#arrowHead);
+    }
+    .arrows path.dashed {
+      stroke-dasharray: 6 4;
+      stroke: #555;
+    }
+    .arrows text {
+      font-size: 11px;
+      font-family: "Segoe UI", sans-serif;
+      fill: #222;
+      font-weight: 600;
+    }
+    .arrows .small {
+      font-size: 10px;
+      font-weight: 400;
+      fill: #444;
+    }
+
+    .legend {
+      position: absolute;
+      left: 40px;
+      bottom: 24px;
+      font-size: 11px;
+      color: var(--muted);
+      max-width: 900px;
+    }
+
+    @media print {
+      .toolbar { display: none !important; }
+      body { background: #fff; }
+      .wrap { padding: 0; overflow: visible; }
+      .board {
+        border: none;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page { size: A3 landscape; margin: 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">Zapisz / drukuj jako PDF</button>
+    <span>Otwórz w przeglądarce → Ctrl+P → „Zapisz jako PDF”. Najlepiej orientacja pozioma (A3/A4 landscape).</span>
+  </div>
+
+  <div class="wrap">
+    <div class="board" id="board">
+      <div class="title">Mapa modeli — Wawel Wycieczki (modular monolith)</div>
+      <div class="subtitle">
+        Granice kontekstów jak u prowadzącego: osobne boxy + połączenia Upstream/Downstream.
+        W kodzie: osobne Service/Controller + wspólny InMemoryDataStore.
+      </div>
+
+      <div class="orch">
+        <span class="step">Start UI</span><span class="arr">→</span>
+        <span class="step">Find tours/addons</span><span class="arr">→</span>
+        <span class="step">ValidateSelection</span><span class="arr">→</span>
+        <span class="step">Allocate / returnSpots</span><span class="arr">→</span>
+        <span class="step">Confirm reservation</span><span class="arr">→</span>
+        <span class="step">Accept / Cancel / Admin cancel</span>
+      </div>
+
+      <!-- SVG connections -->
+      <svg class="arrows" viewBox="0 0 1400 980" aria-hidden="true">
+        <defs>
+          <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#111" />
+          </marker>
+        </defs>
+
+        <!-- Catalog → Booking (downstream: edit/cancel impacts reservations) -->
+        <path d="M360,250 C520,220 620,230 760,250" />
+        <text x="500" y="208">Downstream</text>
+        <text class="small" x="470" y="222">update/cancel → statusy rezerwacji</text>
+
+        <!-- Addons → Booking (upstream from booking: needs addon lookup) -->
+        <path d="M700,280 C730,280 740,290 760,300" />
+        <text x="705" y="268">Upstream</text>
+        <text class="small" x="690" y="292">findByCode / AddonCode</text>
+
+        <!-- Catalog → Booking (upstream read tour) via lower arc -->
+        <path class="dashed" d="M360,340 C500,380 620,360 760,340" />
+        <text x="510" y="372">Upstream</text>
+        <text class="small" x="490" y="386">findTour + TourStatus</text>
+
+        <!-- Booking → Capacity (allocate/release) -->
+        <path d="M860,460 C860,500 700,560 700,560" />
+        <text x="720" y="500">Downstream</text>
+        <text class="small" x="700" y="514">Allocate / Release miejsc</text>
+
+        <!-- Capacity ← Catalog (spots live on Tour) -->
+        <path class="dashed" d="M360,520 C380,520 390,540 400,560" />
+        <text x="300" y="545">pola w Tour</text>
+
+        <!-- Store shared -->
+        <path d="M200,670 C200,720 300,740 400,670" class="dashed" />
+        <path d="M200,670 C280,780 500,780 550,670" class="dashed" />
+        <path d="M360,670 C520,800 780,760 860,670" class="dashed" />
+        <text x="430" y="790">wspólny stan (InMemoryDataStore)</text>
+
+        <!-- UI ↔ Booking / Catalog -->
+        <path d="M930,670 C930,640 930,620 930,460" />
+        <text x="940" y="560">HTTP / REST</text>
+      </svg>
+
+      <!-- MODULE BOXES -->
+      <section class="box catalog" id="catalog">
+        <h3>Catalog (Wycieczki)</h3>
+        <div class="iface">ICatalog / TourService</div>
+        <div class="q">Kluczowe: Co jest w ofercie i w jakim stanie?</div>
+        <div class="nested">
+          <h4>Tour</h4>
+          <div class="iface">addTour · updateTour · deleteOrCancelTour · findTourById · returnSpots</div>
+          <div class="q">Kluczowe: Jaki termin, ile miejsc, czy ACTIVE/MODIFIED/CANCELLED?</div>
+          <ul>
+            <li>pola: title, date, start/end, maxSpots, availableSpots…</li>
+            <li>allowedAddonCodes → powiązanie z Addons</li>
+          </ul>
+        </div>
+        <div class="key">
+          <strong>kluczowe</strong>
+          Tour, TourStatus (ACTIVE | MODIFIED | CANCELLED)<br />
+          TourController → /api/tours
+        </div>
+      </section>
+
+      <section class="box addons" id="addons">
+        <h3>Addons (Opcje)</h3>
+        <div class="iface">IAddons / AddonService</div>
+        <div class="q">Kluczowe: Co da się dokupić?</div>
+        <div class="nested">
+          <h4>TourAddon + AddonCode</h4>
+          <div class="iface">addNewAddon · getAllAddons · findByCode</div>
+          <div class="q">Kluczowe: Czy kod jest systemowy (GUIDE/INSURANCE) czy własny?</div>
+          <ul>
+            <li>systemowe: GUIDE, AUDIOGUIDE, INSURANCE, VIP_PASS</li>
+            <li>admin może dodać własny kod (String)</li>
+          </ul>
+        </div>
+        <div class="key">
+          <strong>kluczowe</strong>
+          TourAddon, AddonCode<br />
+          AddonController → /api/addons
+        </div>
+      </section>
+
+      <section class="box booking" id="booking">
+        <h3>Booking (Rezerwacje)</h3>
+        <div class="iface">IReservations / ReservationService</div>
+        <div class="q">Kluczowe: Kto zarezerwował i jaki jest status?</div>
+        <div class="nested">
+          <h4>Reservation</h4>
+          <div class="iface">createReservation · acceptTourChanges · cancelReservationByCustomer</div>
+          <div class="q">Kluczowe: CONFIRMED / REQUIRES_ACCEPTANCE / CANCELLED_* ?</div>
+          <ul>
+            <li>snapshot: tourTitle, originalDateAndTime, selectedAddons</li>
+            <li>withGuide / hasInsurance z AddonCode</li>
+            <li>ubezpieczenie wymagane przy rezygnacji z własnej woli</li>
+          </ul>
+        </div>
+        <div class="key">
+          <strong>kluczowe</strong>
+          Reservation, ReservationStatus, ReservationRequest<br />
+          ReservationController → /api/reservations
+        </div>
+      </section>
+
+      <section class="box capacity" id="capacity">
+        <h3>Capacity (Miejsca)</h3>
+        <div class="iface">(wbudowane w Tour — uproszczenie Inventory)</div>
+        <div class="q">Kluczowe: Ile mamy i ile zostało?</div>
+        <ul>
+          <li><strong>Allocate</strong> — availableSpots −= participants</li>
+          <li><strong>Release</strong> — returnSpots przy anulowaniu</li>
+          <li><strong>Validate</strong> — limit ≥ już zajęte przy edycji</li>
+        </ul>
+        <div class="key">
+          <strong>kluczowe</strong>
+          Tour.maxSpots, Tour.availableSpots, Reservation.participants
+        </div>
+      </section>
+
+      <section class="box store" id="store">
+        <h3>Shared Kernel / Store</h3>
+        <div class="iface">InMemoryDataStore</div>
+        <div class="q">Kluczowe: Jeden stan dla wszystkich kontekstów (bez bazy)</div>
+        <ul>
+          <li>List&lt;Tour&gt;, List&lt;TourAddon&gt;, List&lt;Reservation&gt;</li>
+          <li>nextTourId / nextReservationId</li>
+          <li>SampleDataLoader — dane startowe</li>
+        </ul>
+        <div class="key">
+          <strong>kluczowe</strong>
+          InMemoryDataStore, SampleDataLoader, ApiResponses
+        </div>
+      </section>
+
+      <section class="box" id="ui" style="border-color:#111">
+        <h3>Presentation</h3>
+        <div class="iface">static UI + REST</div>
+        <div class="q">Kluczowe: Jak użytkownik woła domenę?</div>
+        <ul>
+          <li>index.html / app.js / style.css</li>
+          <li>przełącznik USER / ADMIN (tylko UI)</li>
+          <li>fetch → kontrolery → serwisy</li>
+        </ul>
+        <div class="key">
+          <strong>kluczowe</strong>
+          WawelApplication, Tour/Addon/ReservationController
+        </div>
+      </section>
+
+      <div class="legend">
+        <strong>Odczyt strzałek:</strong>
+        Upstream = ten kontekst zależy od / czyta drugi ·
+        Downstream = ten kontekst zmienia stan drugiego ·
+        Linia przerywana = zależność od wspólnego stanu / odczyt ·
+        Linia ciągła = wpływ na statusy / miejsca / HTTP
+      </div>
+    </div>
+  </div>
+</body>
+</html>

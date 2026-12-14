@@ -1,6 +1,10 @@
 package pl.wawel.wycieczki.service;
 
 import org.springframework.stereotype.Service;
+import pl.wawel.wycieczki.dto.ReservationRequest;
+import pl.wawel.wycieczki.dto.ReservationResponse;
+import pl.wawel.wycieczki.exception.BusinessException;
+import pl.wawel.wycieczki.exception.NotFoundException;
 import pl.wawel.wycieczki.model.AddonCode;
 import pl.wawel.wycieczki.model.Reservation;
 import pl.wawel.wycieczki.model.ReservationStatus;
@@ -28,41 +32,47 @@ public class ReservationService {
         this.addonService = addonService;
     }
 
-    public List<Reservation> getAllReservations() {
-        return store.getReservations();
+    public List<ReservationResponse> getAllReservations() {
+        List<ReservationResponse> result = new ArrayList<>();
+        for (Reservation reservation : store.getReservations()) {
+            result.add(ReservationResponse.from(reservation));
+        }
+        return result;
     }
 
     public Reservation findReservationById(int id) {
         for (Reservation r : store.getReservations()) {
-            if (r.id == id) {
+            if (r.getId() == id) {
                 return r;
             }
         }
         return null;
     }
 
-    public String createReservation(int tourId, String customerName, int participants, List<String> selectedAddonCodes) {
-        Tour tour = tourService.findTourById(tourId);
+    public String createReservation(ReservationRequest request) {
+        Tour tour = tourService.findTourById(request.getTourId());
         if (tour == null) {
-            return "BLAD: Wycieczka nie istnieje.";
+            throw new NotFoundException("Wycieczka nie istnieje.");
         }
-        if (tour.status == TourStatus.CANCELLED) {
-            return "BLAD: Ta wycieczka zostala odwolana przez organizatora i nie mozna jej zarezerwowac.";
+        if (tour.getStatus() == TourStatus.CANCELLED) {
+            throw new BusinessException("Ta wycieczka zostala odwolana przez organizatora i nie mozna jej zarezerwowac.");
         }
-        if (customerName == null || customerName.trim().isEmpty()) {
-            return "BLAD: Podaj imie i nazwisko.";
+        if (request.getCustomerName() == null || request.getCustomerName().trim().isEmpty()) {
+            throw new BusinessException("Podaj imie i nazwisko.");
         }
-        if (participants <= 0) {
-            return "BLAD: Liczba uczestnikow musi wynosic co najmniej 1.";
+        if (request.getParticipants() <= 0) {
+            throw new BusinessException("Liczba uczestnikow musi wynosic co najmniej 1.");
         }
-        if (tour.availableSpots < participants) {
-            return "BLAD: Brak wystarczajacej liczby wolnych miejsc (dostepne: " + tour.availableSpots + ").";
+        if (tour.getAvailableSpots() < request.getParticipants()) {
+            throw new BusinessException("Brak wystarczajacej liczby wolnych miejsc (dostepne: "
+                    + tour.getAvailableSpots() + ").");
         }
 
         boolean withGuide = false;
         boolean hasInsurance = false;
         List<String> addonNames = new ArrayList<>();
 
+        List<String> selectedAddonCodes = request.getSelectedAddonCodes();
         if (selectedAddonCodes != null) {
             for (String code : selectedAddonCodes) {
                 if (code == null || code.trim().isEmpty()) {
@@ -70,14 +80,14 @@ public class ReservationService {
                 }
                 String normalizedCode = code.trim().toUpperCase();
 
-                if (tour.allowedAddonCodes == null || !tour.allowedAddonCodes.contains(normalizedCode)) {
-                    return "BLAD: Dodatek '" + normalizedCode + "' nie jest dostepny dla tej wycieczki.";
+                if (tour.getAllowedAddonCodes() == null || !tour.getAllowedAddonCodes().contains(normalizedCode)) {
+                    throw new BusinessException("Dodatek '" + normalizedCode + "' nie jest dostepny dla tej wycieczki.");
                 }
 
                 AddonCode knownCode = AddonCode.fromCode(normalizedCode);
                 if (knownCode == AddonCode.GUIDE) {
-                    if (!tour.guideAvailable) {
-                        return "BLAD: Dla tej wycieczki opcja z przewodnikiem jest niedostepna.";
+                    if (!tour.isGuideAvailable()) {
+                        throw new BusinessException("Dla tej wycieczki opcja z przewodnikiem jest niedostepna.");
                     }
                     withGuide = true;
                 } else if (knownCode == AddonCode.INSURANCE) {
@@ -86,18 +96,18 @@ public class ReservationService {
 
                 TourAddon addon = addonService.findByCode(normalizedCode);
                 if (addon != null) {
-                    addonNames.add(addon.name);
+                    addonNames.add(addon.getName());
                 }
             }
         }
 
-        tour.availableSpots = tour.availableSpots - participants;
+        tour.setAvailableSpots(tour.getAvailableSpots() - request.getParticipants());
 
         Reservation reservation = new Reservation(
                 store.nextReservationId(),
                 tour,
-                customerName.trim(),
-                participants,
+                request.getCustomerName().trim(),
+                request.getParticipants(),
                 withGuide,
                 hasInsurance,
                 addonNames
@@ -110,47 +120,48 @@ public class ReservationService {
     public String acceptTourChanges(int reservationId) {
         Reservation res = findReservationById(reservationId);
         if (res == null) {
-            return "BLAD: Nie znaleziono rezerwacji.";
+            throw new NotFoundException("Nie znaleziono rezerwacji.");
         }
-        if (res.status != ReservationStatus.REQUIRES_ACCEPTANCE) {
-            return "BLAD: Tej rezerwacji nie da sie zaakceptowac - nie oczekuje na decyzje klienta.";
+        if (res.getStatus() != ReservationStatus.REQUIRES_ACCEPTANCE) {
+            throw new BusinessException("Tej rezerwacji nie da sie zaakceptowac - nie oczekuje na decyzje klienta.");
         }
 
-        Tour tour = tourService.findTourById(res.tourId);
+        Tour tour = tourService.findTourById(res.getTourId());
         if (tour != null) {
-            res.originalDateAndTime = tour.date + " (" + tour.startTime + " - " + tour.endTime + ")";
-            res.tourTitle = tour.title;
+            res.setOriginalDateAndTime(tour.getDate() + " (" + tour.getStartTime() + " - " + tour.getEndTime() + ")");
+            res.setTourTitle(tour.getTitle());
         }
 
-        res.status = ReservationStatus.CONFIRMED;
-        res.statusNote = "Zaakceptowano nowe warunki wycieczki.";
+        res.setStatus(ReservationStatus.CONFIRMED);
+        res.setStatusNote("Zaakceptowano nowe warunki wycieczki.");
         return "OK";
     }
 
     public String cancelReservationByCustomer(int reservationId) {
         Reservation res = findReservationById(reservationId);
         if (res == null) {
-            return "BLAD: Nie znaleziono rezerwacji.";
+            throw new NotFoundException("Nie znaleziono rezerwacji.");
         }
 
-        if (res.status.isCancelled()) {
-            return "BLAD: Ta rezerwacja jest juz anulowana.";
+        if (res.getStatus().isCancelled()) {
+            throw new BusinessException("Ta rezerwacja jest juz anulowana.");
         }
 
-        if (res.status == ReservationStatus.REQUIRES_ACCEPTANCE) {
-            res.status = ReservationStatus.CANCELLED_BY_USER;
-            res.statusNote = "Klient odrzucil zmienione warunki wycieczki (bezplatna rezygnacja z winy organizatora).";
-            tourService.returnSpots(res.tourId, res.participants);
+        if (res.getStatus() == ReservationStatus.REQUIRES_ACCEPTANCE) {
+            res.setStatus(ReservationStatus.CANCELLED_BY_USER);
+            res.setStatusNote("Klient odrzucil zmienione warunki wycieczki (bezplatna rezygnacja z winy organizatora).");
+            tourService.returnSpots(res.getTourId(), res.getParticipants());
             return "OK";
         }
 
-        if (!res.hasInsurance) {
-            return "BLAD: Nie mozna anulowac potwierdzonej rezerwacji z wlasnej woli, poniewaz przy rezerwacji nie wybrano opcji 'Ubezpieczenie od rezygnacji'!";
+        if (!res.isHasInsurance()) {
+            throw new BusinessException(
+                    "Nie mozna anulowac potwierdzonej rezerwacji z wlasnej woli, poniewaz przy rezerwacji nie wybrano opcji 'Ubezpieczenie od rezygnacji'!");
         }
 
-        res.status = ReservationStatus.CANCELLED_BY_USER;
-        res.statusNote = "Anulowano przez klienta (wykorzystano Ubezpieczenie od rezygnacji).";
-        tourService.returnSpots(res.tourId, res.participants);
+        res.setStatus(ReservationStatus.CANCELLED_BY_USER);
+        res.setStatusNote("Anulowano przez klienta (wykorzystano Ubezpieczenie od rezygnacji).");
+        tourService.returnSpots(res.getTourId(), res.getParticipants());
         return "OK";
     }
 }

@@ -1,12 +1,13 @@
 package pl.wawel.wycieczki.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+import pl.wawel.wycieczki.dto.MessageResponse;
 import pl.wawel.wycieczki.dto.ReservationRequest;
-import pl.wawel.wycieczki.model.Reservation;
+import pl.wawel.wycieczki.dto.ReservationResponse;
 import pl.wawel.wycieczki.service.ReservationService;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * REST API rezerwacji.
@@ -22,27 +23,22 @@ public class ReservationController {
     }
 
     @GetMapping
-    public List<Reservation> getReservations() {
+    public List<ReservationResponse> getReservations() {
         return reservationService.getAllReservations();
     }
 
     @PostMapping
-    public Map<String, String> createReservation(@RequestBody ReservationRequest request) {
-        return ApiResponses.message(reservationService.createReservation(
-                request.tourId,
-                request.customerName,
-                request.participants,
-                request.selectedAddonCodes
-        ));
+    public MessageResponse createReservation(@Valid @RequestBody ReservationRequest request) {
+        return new MessageResponse(reservationService.createReservation(request));
     }
 
     @PostMapping("/{id}/accept")
-    public Map<String, String> acceptChanges(@PathVariable int id) {
-        return ApiResponses.message(reservationService.acceptTourChanges(id));
+    public MessageResponse acceptChanges(@PathVariable int id) {
+        return new MessageResponse(reservationService.acceptTourChanges(id));
     }
 
     @PostMapping("/{id}/cancel")
-    public Map<String, String> cancelReservation(@PathVariable int id) {
-        return ApiResponses.message(reservationService.cancelReservationByCustomer(id));
+    public MessageResponse cancelReservation(@PathVariable int id) {
+        return new MessageResponse(reservationService.cancelReservationByCustomer(id));
     }
 }

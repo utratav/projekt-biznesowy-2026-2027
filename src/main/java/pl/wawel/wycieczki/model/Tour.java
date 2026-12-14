@@ -6,28 +6,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Klasa reprezentujaca pojedyncza wycieczke.
+ * Encja domenowa: wycieczka.
  */
 public class Tour {
 
-    public int id;
-    public String title;
-    public String location;
-    public String description;
-    public String whatIsIncluded;
-    public String date;
-    public String startTime;
-    public String endTime;
-    public String durationText;
+    private int id;
+    private String title;
+    private String location;
+    private String description;
+    private String whatIsIncluded;
+    private String date;
+    private String startTime;
+    private String endTime;
+    private String durationText;
 
-    public int maxSpots;
-    public int availableSpots;
-    public boolean guideAvailable;
+    private int maxSpots;
+    private int availableSpots;
+    private boolean guideAvailable;
 
-    public List<String> allowedAddonCodes = new ArrayList<>();
+    private List<String> allowedAddonCodes = new ArrayList<>();
 
-    public TourStatus status = TourStatus.ACTIVE;
-    public String adminMessage = "";
+    private TourStatus status = TourStatus.ACTIVE;
+    private String adminMessage = "";
 
     public Tour() {
     }
@@ -46,7 +46,7 @@ public class Tour {
         this.maxSpots = maxSpots;
         this.availableSpots = maxSpots;
         this.guideAvailable = guideAvailable;
-        this.allowedAddonCodes = allowedAddonCodes;
+        this.allowedAddonCodes = allowedAddonCodes != null ? new ArrayList<>(allowedAddonCodes) : new ArrayList<>();
         this.status = TourStatus.ACTIVE;
         this.adminMessage = "";
         this.calculateDuration();
@@ -82,5 +82,125 @@ public class Tour {
             this.durationText = "";
             return false;
         }
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getWhatIsIncluded() {
+        return whatIsIncluded;
+    }
+
+    public void setWhatIsIncluded(String whatIsIncluded) {
+        this.whatIsIncluded = whatIsIncluded;
+    }
+
+    public String getDate() {
+        return date;
+    }
+
+    public void setDate(String date) {
+        this.date = date;
+    }
+
+    public String getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(String startTime) {
+        this.startTime = startTime;
+    }
+
+    public String getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(String endTime) {
+        this.endTime = endTime;
+    }
+
+    public String getDurationText() {
+        return durationText;
+    }
+
+    public void setDurationText(String durationText) {
+        this.durationText = durationText;
+    }
+
+    public int getMaxSpots() {
+        return maxSpots;
+    }
+
+    public void setMaxSpots(int maxSpots) {
+        this.maxSpots = maxSpots;
+    }
+
+    public int getAvailableSpots() {
+        return availableSpots;
+    }
+
+    public void setAvailableSpots(int availableSpots) {
+        this.availableSpots = availableSpots;
+    }
+
+    public boolean isGuideAvailable() {
+        return guideAvailable;
+    }
+
+    public void setGuideAvailable(boolean guideAvailable) {
+        this.guideAvailable = guideAvailable;
+    }
+
+    public List<String> getAllowedAddonCodes() {
+        return allowedAddonCodes;
+    }
+
+    public void setAllowedAddonCodes(List<String> allowedAddonCodes) {
+        this.allowedAddonCodes = allowedAddonCodes != null ? new ArrayList<>(allowedAddonCodes) : new ArrayList<>();
+    }
+
+    public TourStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(TourStatus status) {
+        this.status = status;
+    }
+
+    public String getAdminMessage() {
+        return adminMessage;
+    }
+
+    public void setAdminMessage(String adminMessage) {
+        this.adminMessage = adminMessage != null ? adminMessage : "";
     }
 }

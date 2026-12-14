@@ -1,9 +1,13 @@
 package pl.wawel.wycieczki.service;
 
 import org.springframework.stereotype.Service;
+import pl.wawel.wycieczki.dto.AddonResponse;
+import pl.wawel.wycieczki.dto.AddonWriteRequest;
+import pl.wawel.wycieczki.exception.BusinessException;
 import pl.wawel.wycieczki.model.TourAddon;
 import pl.wawel.wycieczki.store.InMemoryDataStore;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,8 +22,12 @@ public class AddonService {
         this.store = store;
     }
 
-    public List<TourAddon> getAllAddons() {
-        return store.getAddons();
+    public List<AddonResponse> getAllAddons() {
+        List<AddonResponse> result = new ArrayList<>();
+        for (TourAddon addon : store.getAddons()) {
+            result.add(AddonResponse.from(addon));
+        }
+        return result;
     }
 
     public TourAddon findByCode(String code) {
@@ -27,23 +35,28 @@ public class AddonService {
             return null;
         }
         for (TourAddon addon : store.getAddons()) {
-            if (code.equals(addon.code)) {
+            if (code.equals(addon.getCode())) {
                 return addon;
             }
         }
         return null;
     }
 
-    public String addNewAddon(TourAddon newAddon) {
-        if (newAddon.code == null || newAddon.code.trim().isEmpty()) {
-            return "BLAD: Kod dodatku nie moze byc pusty.";
+    public String addNewAddon(AddonWriteRequest request) {
+        String normalizedCode = request.getCode().trim().toUpperCase().replace(" ", "_");
+        if (normalizedCode.isEmpty()) {
+            throw new BusinessException("Kod dodatku nie moze byc pusty.");
         }
-        newAddon.code = newAddon.code.trim().toUpperCase().replace(" ", "_");
+        if (findByCode(normalizedCode) != null) {
+            throw new BusinessException("Dodatek o takim kodzie juz istnieje.");
+        }
 
-        if (findByCode(newAddon.code) != null) {
-            return "BLAD: Dodatek o takim kodzie juz istnieje.";
-        }
-        store.getAddons().add(newAddon);
+        TourAddon addon = new TourAddon(
+                normalizedCode,
+                request.getName().trim(),
+                request.getDescription().trim()
+        );
+        store.getAddons().add(addon);
         return "OK";
     }
 }

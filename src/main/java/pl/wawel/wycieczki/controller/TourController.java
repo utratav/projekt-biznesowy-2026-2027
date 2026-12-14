@@ -1,11 +1,13 @@
 package pl.wawel.wycieczki.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
-import pl.wawel.wycieczki.model.Tour;
+import pl.wawel.wycieczki.dto.MessageResponse;
+import pl.wawel.wycieczki.dto.TourResponse;
+import pl.wawel.wycieczki.dto.TourWriteRequest;
 import pl.wawel.wycieczki.service.TourService;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * REST API wycieczek.
@@ -21,27 +23,27 @@ public class TourController {
     }
 
     @GetMapping
-    public List<Tour> getTours() {
+    public List<TourResponse> getTours() {
         return tourService.getAllTours();
     }
 
     @PostMapping
-    public Map<String, String> addTour(@RequestBody Tour newTour) {
-        return ApiResponses.message(tourService.addTour(newTour));
+    public MessageResponse addTour(@Valid @RequestBody TourWriteRequest request) {
+        return new MessageResponse(tourService.addTour(request));
     }
 
     @PutMapping("/{id}")
-    public Map<String, String> updateTour(
+    public MessageResponse updateTour(
             @PathVariable int id,
-            @RequestBody Tour updatedTour,
+            @Valid @RequestBody TourWriteRequest request,
             @RequestParam(defaultValue = "") String reason) {
-        return ApiResponses.message(tourService.updateTour(id, updatedTour, reason));
+        return new MessageResponse(tourService.updateTour(id, request, reason));
     }
 
     @DeleteMapping("/{id}")
-    public Map<String, String> deleteOrCancelTour(
+    public MessageResponse deleteOrCancelTour(
             @PathVariable int id,
             @RequestParam(defaultValue = "") String reason) {
-        return ApiResponses.message(tourService.deleteOrCancelTour(id, reason));
+        return new MessageResponse(tourService.deleteOrCancelTour(id, reason));
     }
 }

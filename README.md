@@ -35,9 +35,22 @@ mvn package
 java -jar target/modul-wycieczek-1.0.0.jar
 ```
 
+Testy:
+
+```bash
+mvn test
+```
+
 Aplikacja: [http://localhost:8080](http://localhost:8080)
 
 Główna klasa startowa: `pl.wawel.wycieczki.WawelApplication`.
+
+### Jakość API
+- **DTO** na wejściu/wyjściu (`TourWriteRequest`, `AddonWriteRequest`, `*Response`) — klient nie ustawia `status` / `availableSpots` / `id`
+- **`@Valid`** + Bean Validation
+- **`GlobalExceptionHandler`** — błędy biznesowe 400, brak zasobu 404, walidacja 400
+- Modele z **enkapsulacją** (pola prywatne + gettery/settery)
+- ID wycieczki nadawane **po** walidacji godzin
 
 ---
 
